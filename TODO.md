@@ -28,3 +28,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - 2026-12-01: First real deployment: rootless Quadlet hub on Fedora 45; agents on that host (systemd user timer) and a Mac (launchd).
 - 2026-12-01: Added the beacon_agent Ansible role; replaced the hand-made agent installs with it.
 - 2026-12-01: Fixes from the first Bazzite host: decimal GPU temps (NVIDIA 620), skip the read-only / on ostree systems, sensors that return no data.
+- 2026-12-01: Linux laptop battery (charge, cycles, health) from sysfs.

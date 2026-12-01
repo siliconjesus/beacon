@@ -29,7 +29,7 @@ Prints what it would send, without sending.
 
 | OS | Stats | Warnings |
 |---|---|---|
-| Linux | CPU %, load, memory, swap, disks, NVIDIA GPUs (`nvidia-smi`), CPU temperature, uptime | disk ≥ 90%, memory ≥ 95%, load > 2× CPUs, failed systemd units, reboot needed (newer kernel installed, `needs-restarting`), NVIDIA card present but driver not loaded, GPU ≥ 85 °C, CPU ≥ 90 °C, SMART health (as root), pending updates (`BEACON_SLOW=1`) |
+| Linux | CPU %, load, memory, swap, disks, NVIDIA GPUs (`nvidia-smi`), CPU temperature, laptop battery (charge, cycles, health), uptime | battery health < 80%, disk ≥ 90%, memory ≥ 95%, load > 2× CPUs, failed systemd units, reboot needed (newer kernel installed, `needs-restarting`), NVIDIA card present but driver not loaded, GPU ≥ 85 °C, CPU ≥ 90 °C, SMART health (as root), pending updates (`BEACON_SLOW=1`) |
 | macOS | CPU %, load, memory, swap, data volume, battery cycles and health, GPU model | disk ≥ 90%, memory pressure, battery health < 80%, FileVault off, Gatekeeper off, pending updates (`BEACON_SLOW=1`) |
 | Solaris | CPU %, load, memory, disks | disk ≥ 90%, SMF services not running (10+), FMA faults (10+, root), disk errors from `iostat -En` |
 | IRIX | load, memory, disks | disk ≥ 90% (untested) |

@@ -179,6 +179,22 @@ linux() {
   _taint=`cat /proc/sys/kernel/tainted 2>/dev/null`
   [ -n "$_taint" ] && [ "$_taint" != "0" ] && emit kernel_tainted "$_taint"
 
+  # Laptop battery (sysfs): charge, cycles, health vs design capacity
+  for _b in /sys/class/power_supply/BAT*; do
+    [ -r "$_b/capacity" ] || continue
+    emit battery_pct "`cat $_b/capacity`"
+    _cyc=`cat $_b/cycle_count 2>/dev/null`
+    [ -n "$_cyc" ] && [ "$_cyc" != "0" ] && emit battery_cycles "$_cyc"
+    _full=`cat $_b/energy_full 2>/dev/null || cat $_b/charge_full 2>/dev/null`
+    _des=`cat $_b/energy_full_design 2>/dev/null || cat $_b/charge_full_design 2>/dev/null`
+    if [ -n "$_full" ] && [ -n "$_des" ] && [ "$_des" -gt 0 ] 2>/dev/null; then
+      _h=$(( _full / (_des / 100) ))
+      emit battery_health_pct "$_h"
+      [ "$_h" -lt 80 ] && warn battery "battery health ${_h}% of design capacity"
+    fi
+    break
+  done
+
   # SMART needs root
   if have smartctl && [ "`id -u`" = "0" ]; then
     for _dev in `smartctl --scan 2>/dev/null | awk '{print $1}'`; do
