@@ -8,7 +8,7 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - [x] Tested on macOS (curl and /dev/tcp paths), Fedora container (Linux branch), hub on macOS
 
 ## Next
-- [ ] Decide: push to GitHub as public or private (no personal data in the code; token and URL live in config)
+- [x] Published as a public repo: github.com/siliconjesus/beacon (MIT)
 - [ ] Pick the hub's home: an always-on Linux host (podman Quadlet) now, OpenShift once the cluster is up
 - [ ] Build and test the container image (`podman build`), then the Quadlet and OpenShift deploys
 - [ ] Ansible role to install the agent + config + timer: Fedora box (ansible-workstation), other Linux/Macs (ubnt-ansible discovery inventory)
@@ -22,3 +22,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 
 ## Log
 - 2026-12-01: Created. Agents, hub, deploy files; tested on macOS and a Fedora container.
+- 2026-12-01: Published to GitHub (public, MIT).
