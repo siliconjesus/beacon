@@ -1,0 +1,26 @@
+# Rootless Quadlet: the hub as a systemd *user* service. No root needed except the two
+# one-time steps at the end.
+#   podman build -t localhost/beacon-hub:latest -f Containerfile .
+#   mkdir -p ~/.config/containers/systemd && cp beacon-hub.rootless.container ~/.config/containers/systemd/beacon-hub.container
+#   (umask 077; echo "BEACON_TOKEN=$(openssl rand -hex 24)" > ~/.config/beacon-hub.env)
+#   systemctl --user daemon-reload && systemctl --user start beacon-hub
+# One-time, as root:
+#   sudo loginctl enable-linger $USER          # keep it running after logout and start it at boot
+#   sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload
+[Unit]
+Description=beacon hub (system check-in dashboard)
+After=network-online.target
+
+[Container]
+Image=localhost/beacon-hub:latest
+PublishPort=8080:8080
+Volume=beacon-data:/data:Z
+EnvironmentFile=%h/.config/beacon-hub.env
+Exec=-listen :8080 -db /data/beacon.db -stale 15m
+AutoUpdate=local
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -99,7 +99,7 @@ route with OAuth proxy if it ever leaves the house.
 ### Deploying
 
 - **Container:** `podman build -t beacon-hub -f Containerfile .` (UBI 9 micro base, runs as non-root).
-- **Podman on a Fedora/RHEL host:** `deploy/podman/beacon-hub.container` (Quadlet → systemd service).
+- **Podman on a Fedora/RHEL host:** `deploy/podman/beacon-hub.rootless.container` runs it as a user service with no root except two one-time steps (linger and a firewall port); `deploy/podman/beacon-hub.container` is the system-wide version.
 - **OpenShift:** `deploy/openshift/beacon.yaml` (PVC, Deployment with one replica, Service, Route).
   SQLite allows only one writer, so keep `replicas: 1` and the `Recreate` strategy.
 
@@ -116,12 +116,12 @@ Tested on 2026-12-01:
 - hub on macOS
 - agent on macOS bash 3.2, both with curl and with `/dev/tcp`
 - agent on a Fedora container (the Linux branch)
+- container build and rootless podman Quadlet on Fedora 45, with the agent as a systemd user timer
 - wrong token rejected
 
 Not yet tested:
 - Solaris, IRIX and Windows agents
-- the container build
-- the OpenShift and podman deployments
+- the OpenShift deployment
 
 ## License
 
