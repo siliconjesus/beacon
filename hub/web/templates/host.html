@@ -7,7 +7,7 @@
 
 {{define "hostbody"}}
 {{$f := .H.Latest.Fields}}
-<h1><span class="dot {{.Status}}"></span> {{.H.Name}}</h1>
+<h1><span class="dot {{.Status}}"></span> {{.H.Name}}{{with index $f "admin_url"}} <a class="admin" href="{{.}}" target="_blank" rel="noopener">{{or (index $f "admin_name") "Admin"}} ↗</a>{{end}}</h1>
 <p class="muted">
   {{or (index $f "os_pretty") (index $f "os")}} · kernel {{index $f "kernel"}} · {{index $f "arch"}}
   · up {{dur (index $f "uptime_s")}} · last check-in {{ago .H.LastSeen}} from {{.H.Latest.Addr}}

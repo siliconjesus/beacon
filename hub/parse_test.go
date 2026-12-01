@@ -91,3 +91,12 @@ func TestStaleFor(t *testing.T) {
 		t.Error("a 6-hourly host quiet for 10h should not be offline")
 	}
 }
+
+func TestAdminURL(t *testing.T) {
+	if c := ParseCheckin("host=a\nadmin_url=https://10.0.0.5:9090\n"); c.Fields["admin_url"] != "https://10.0.0.5:9090" {
+		t.Errorf("https admin_url dropped: %q", c.Fields["admin_url"])
+	}
+	if c := ParseCheckin("host=a\nadmin_url=javascript:alert(1)\n"); c.Fields["admin_url"] != "" {
+		t.Errorf("javascript admin_url kept: %q", c.Fields["admin_url"])
+	}
+}

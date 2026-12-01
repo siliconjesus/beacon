@@ -256,6 +256,16 @@ linux() {
   _taint=`cat /proc/sys/kernel/tainted 2>/dev/null`
   [ -n "$_taint" ] && [ "$_taint" != "0" ] && emit kernel_tainted "$_taint"
 
+  # Admin web UI: Cockpit (port 9090) -> admin_url, linked from the dashboard
+  if [ "`systemctl is-active cockpit.socket 2>/dev/null`" = "active" ] || \
+     { have ss && ss -tln 2>/dev/null | grep ':9090 ' >/dev/null; }; then
+    _ip=`ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p'`
+    if [ -n "$_ip" ]; then
+      emit admin_url "https://$_ip:9090"
+      emit admin_name "Cockpit"
+    fi
+  fi
+
   # Laptop battery (sysfs): charge, cycles, health vs design capacity
   for _b in /sys/class/power_supply/BAT*; do
     [ -r "$_b/capacity" ] || continue

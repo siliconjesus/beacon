@@ -37,6 +37,13 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .card.warn { border-left-color: var(--warn); }
 .card.offline { border-left-color: var(--off); opacity: .75; }
 .card:hover { border-color: var(--muted); }
+.card { position: relative; }
+.card a { text-decoration: none; }
+.card .stretch::after { content: ""; position: absolute; inset: 0; }   /* whole card opens the host page */
+.admin { position: relative; z-index: 1; font-size: 12px; font-weight: 500; padding: 1px 8px; border: 1px solid var(--line);
+  border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.admin:hover { color: var(--text); border-color: var(--muted); }
+h1 .admin { font-size: 13px; }
 .card-head { display: flex; align-items: center; gap: 8px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--ok); flex: none; }
 .dot.warn { background: var(--warn); } .dot.offline { background: var(--off); }

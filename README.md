@@ -123,7 +123,7 @@ Flags:
 
 | Path | What |
 |---|---|
-| `/` | All machines: offline first, then ones with warnings |
+| `/` | All machines: offline first, then ones with warnings. Machines running Cockpit get a **Cockpit ↗** button |
 | `/host/<name>` | One machine: warnings, disks, GPUs, SMART per drive, 24-hour graphs, every reported value |
 | `POST /api/checkin` | Agent check-in (`Authorization: Bearer <token>`) |
 | `GET /api/hosts`, `/api/hosts/<name>` | JSON for scripts |

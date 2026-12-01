@@ -100,6 +100,10 @@ func ParseCheckin(body string) Checkin {
 		}
 	}
 	c.Host = cleanHost(c.Fields["host"])
+	// Only plain web links become "admin" buttons on the dashboard.
+	if u := c.Fields["admin_url"]; u != "" && !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+		delete(c.Fields, "admin_url")
+	}
 	return c
 }
 

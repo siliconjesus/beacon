@@ -20,10 +20,11 @@
 {{end}}
 <div class="cards">
 {{range .Cards}}
-<a class="card {{.Status}}" href="/host/{{.Name}}">
+<div class="card {{.Status}}">
   <div class="card-head">
     <span class="dot {{.Status}}" title="{{.Status}}"></span>
-    <strong>{{.Name}}</strong>
+    <a class="stretch" href="/host/{{.Name}}"><strong>{{.Name}}</strong></a>
+    {{$an := index .Latest.Fields "admin_name"}}{{with index .Latest.Fields "admin_url"}}<a class="admin" href="{{.}}" target="_blank" rel="noopener" title="Open the admin web UI">{{or $an "Admin"}} ↗</a>{{end}}
     <span class="muted right">{{ago .LastSeen}}</span>
   </div>
   <div class="muted small">{{or (index .Latest.Fields "os_pretty") (index .Latest.Fields "os")}}{{with index .Latest.Fields "model"}} · {{.}}{{end}}</div>
@@ -34,7 +35,7 @@
     {{if ge .GPUUtil 0}}<dt>GPU</dt><dd><span class="num">{{.GPUUtil}}% · {{.GPUTemp}}°C</span></dd>{{end}}
   </dl>
   {{if .Warnings}}<div class="warnline">⚠ {{.Warnings}} warning{{if gt .Warnings 1}}s{{end}}: {{index .Latest.Warnings 0}}</div>{{end}}
-</a>
+</div>
 {{end}}
 </div>
 {{end}}
