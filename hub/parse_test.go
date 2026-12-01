@@ -15,6 +15,9 @@ disk=broken
 gpu=0|NVIDIA GeForce RTX 5060|12|900|8151|61
 gpu=1|NVIDIA GeForce RTX 3060 Ti|88|7000|8192|79.62
 warn=disk: / is 91% full
+smart=Samsung_970|Samsung SSD 970 EVO 500GB|ok|37|28205|
+smart=Old_SATA|Old SATA 500GB|warn|40|50000|bad sectors 12
+smart=broken
 no equals sign here
 =empty key
 `
@@ -33,6 +36,9 @@ no equals sign here
 	}
 	if u, temp := c.GPUMax(); u != 88 || temp != 79 {
 		t.Errorf("gpu max = %d %d", u, temp)
+	}
+	if len(c.Drives) != 2 || c.Drives[1].Status != "warn" || c.Drives[1].Detail != "bad sectors 12" || c.Drives[0].PowerOnHours != 28205 {
+		t.Errorf("drives = %+v", c.Drives)
 	}
 	if len(c.Warnings) != 1 {
 		t.Errorf("warnings = %v", c.Warnings)

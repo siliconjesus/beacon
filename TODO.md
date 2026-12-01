@@ -30,3 +30,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - 2026-12-01: Fixes from the first Bazzite host: decimal GPU temps (NVIDIA 620), skip the read-only / on ostree systems, sensors that return no data.
 - 2026-12-01: Linux laptop battery (charge, cycles, health) from sysfs.
 - 2026-12-01: macOS battery health on macOS 27 (capacity keys moved into BatteryData).
+- 2026-12-01: SMART per drive: udisks2 on Linux (no root), smartctl fallback as root, diskutil on macOS; hub shows a Drives table.

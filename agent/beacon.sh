@@ -114,6 +114,63 @@ check_nvidia() {
   done
 }
 
+# ---------------------------------------------------------------- SMART
+# Each drive -> smart=id|model|ok/warn/FAILING|temp_c|power_on_hours|detail
+# (temp_c -1 = unknown), plus a warn= line for anything not ok.
+
+smart_udisks() {
+  udisksctl dump 2>/dev/null | awk '
+    function flush() {
+      if (drive != "" && kind != "" && supported != "false" && updated + 0 > 0) {
+        tc = (temp + 0 > 0) ? int(temp - 273.15 + 0.5) : -1
+        st = "ok"; det = ""
+        if (enabled == "false") { st = "warn"; det = det "SMART disabled; " }
+        if (failing == "true") { st = "FAILING"; det = det "drive reports it is failing; " }
+        if (bad + 0 > 0) { if (st == "ok") st = "warn"; det = det "bad sectors " bad "; " }
+        if (attrfail + 0 > 0) { if (st == "ok") st = "warn"; det = det attrfail " attributes failing; " }
+        if (crit != "") { st = "FAILING"; det = det "critical warning: " crit "; " }
+        if (selftest != "" && selftest != "success" && selftest != "inprogress") { if (st == "ok") st = "warn"; det = det "self-test " selftest "; " }
+        if (tc >= 65) { if (st == "ok") st = "warn"; det = det "running hot; " }
+        sub(/; $/, "", det)
+        print "smart=" drive "|" model "|" st "|" tc "|" hours "|" det
+        if (st != "ok") print "warn=smart: " model ": " det
+      }
+      drive = ""; kind = ""; model = ""; temp = 0; hours = ""; failing = ""; bad = ""
+      attrfail = ""; crit = ""; selftest = ""; supported = ""; enabled = ""; updated = 0
+    }
+    /^\/org\/freedesktop\/UDisks2\/drives\// { flush(); drive = $0; sub(/.*\//, "", drive); sub(/:$/, "", drive); next }
+    /^\/org/ { flush(); next }
+    drive == "" { next }
+    /^    Model:/ { m = $0; sub(/^ *Model: */, "", m); model = m }
+    /UDisks2\.Drive\.Ata:/ { kind = "ata" }
+    /UDisks2\.NVMe\.Controller:/ { kind = "nvme" }
+    $1 == "SmartSupported:" { supported = $2 }
+    $1 == "SmartEnabled:" { enabled = $2 }
+    $1 == "SmartFailing:" { failing = $2 }
+    $1 == "SmartNumBadSectors:" { bad = $2 }
+    $1 == "SmartNumAttributesFailing:" { attrfail = $2 }
+    $1 == "SmartSelftestStatus:" { selftest = $2 }
+    $1 == "SmartTemperature:" { temp = $2 }
+    $1 == "SmartUpdated:" { updated = $2 }
+    $1 == "SmartPowerOnSeconds:" { hours = int($2 / 3600) }
+    $1 == "SmartPowerOnHours:" { hours = $2 }
+    $1 == "SmartCriticalWarning:" { c = $0; sub(/^ *SmartCriticalWarning: */, "", c); gsub(/[^a-z_, ]/, "", c); crit = c }
+    END { flush() }'
+}
+
+smart_smartctl() {
+  for _dev in `smartctl --scan 2>/dev/null | awk '{print $1}'`; do
+    _h=`smartctl -H $_dev 2>/dev/null | grep -i 'overall-health\|SMART Health Status'`
+    _m=`smartctl -i $_dev 2>/dev/null | awk -F': *' '/Device Model|Model Number/ {print $2; exit}'`
+    if echo "$_h" | grep -qi 'PASSED\|OK'; then
+      echo "smart=$_dev|$_m|ok|-1||"
+    else
+      echo "smart=$_dev|$_m|FAILING|-1||${_h:-no health result}"
+      echo "warn=smart: $_dev ($_m): ${_h:-no health result}"
+    fi
+  done
+}
+
 # ---------------------------------------------------------------- Linux
 
 linux() {
@@ -195,12 +252,14 @@ linux() {
     break
   done
 
-  # SMART needs root
-  if have smartctl && [ "`id -u`" = "0" ]; then
-    for _dev in `smartctl --scan 2>/dev/null | awk '{print $1}'`; do
-      _h=`smartctl -H $_dev 2>/dev/null | grep -i 'overall-health\|SMART Health Status'`
-      echo "$_h" | grep -qi 'PASSED\|OK' || warn smart "$_dev: ${_h:-no health result}"
-    done
+  # SMART per drive. udisks2 polls SMART itself and lets normal users read it;
+  # without udisks2, fall back to smartctl (root only).
+  if have udisksctl; then
+    OUT="$OUT`smart_udisks`
+"
+  elif have smartctl && [ "`id -u`" = "0" ]; then
+    OUT="$OUT`smart_smartctl`
+"
   fi
 
   # temperatures (coretemp/k10temp) via sysfs
@@ -272,6 +331,17 @@ darwin() {
       [ "$_h" -lt 80 ] && warn battery "battery health ${_h}% of design capacity"
     fi
   fi
+  # SMART status of physical disks (diskutil; no root needed)
+  for _d in `diskutil list physical 2>/dev/null | awk '/^\/dev\/disk/ {print $1}'`; do
+    _i=`diskutil info $_d 2>/dev/null`
+    _st=`echo "$_i" | awk -F': *' '/SMART Status/ {print $2; exit}'`
+    _m=`echo "$_i" | awk -F': *' '/Device \/ Media Name/ {print $2; exit}'`
+    case "$_st" in
+      Verified) emit smart "`basename $_d`|$_m|ok|-1||" ;;
+      ''|'Not Supported') ;;
+      *) emit smart "`basename $_d`|$_m|FAILING|-1||SMART status: $_st"; warn smart "$_m: SMART status $_st" ;;
+    esac
+  done
   fdesetup status 2>/dev/null | grep -q 'On' || warn security "FileVault is off"
   [ "`spctl --status 2>/dev/null`" = "assessments enabled" ] || warn security "Gatekeeper is disabled"
   if [ "$BEACON_SLOW" = "1" ]; then

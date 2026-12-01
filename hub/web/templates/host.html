@@ -48,6 +48,21 @@
     </tbody>
   </table>
   {{end}}
+  {{if .H.Latest.Drives}}
+  <table>
+    <thead><tr><th>Drive (SMART)</th><th>Health</th><th>Temp</th><th>Powered on</th></tr></thead>
+    <tbody>
+    {{range .H.Latest.Drives}}
+      <tr>
+        <td title="{{.ID}}">{{.Model}}</td>
+        <td><span class="pill {{if eq .Status "ok"}}ok{{else if eq .Status "warn"}}warn{{else}}bad{{end}}">{{.Status}}</span>{{with .Detail}} <span class="muted small">{{.}}</span>{{end}}</td>
+        <td>{{if ge .TempC 0}}{{.TempC}}°C{{else}}<span class="muted">n/a</span>{{end}}</td>
+        <td>{{if gt .PowerOnHours 0}}{{.PowerOnHours}} h <span class="muted">({{years .PowerOnHours}} y)</span>{{else}}<span class="muted">n/a</span>{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
 </section>
 
 <section class="panel">

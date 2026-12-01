@@ -29,8 +29,8 @@ Prints what it would send, without sending.
 
 | OS | Stats | Warnings |
 |---|---|---|
-| Linux | CPU %, load, memory, swap, disks, NVIDIA GPUs (`nvidia-smi`), CPU temperature, laptop battery (charge, cycles, health), uptime | battery health < 80%, disk ≥ 90%, memory ≥ 95%, load > 2× CPUs, failed systemd units, reboot needed (newer kernel installed, `needs-restarting`), NVIDIA card present but driver not loaded, GPU ≥ 85 °C, CPU ≥ 90 °C, SMART health (as root), pending updates (`BEACON_SLOW=1`) |
-| macOS | CPU %, load, memory, swap, data volume, battery cycles and health, GPU model | disk ≥ 90%, memory pressure, battery health < 80%, FileVault off, Gatekeeper off, pending updates (`BEACON_SLOW=1`) |
+| Linux | CPU %, load, memory, swap, disks, NVIDIA GPUs (`nvidia-smi`), CPU temperature, laptop battery (charge, cycles, health), SMART per drive (health, temperature, power-on hours; read from udisks2 without root, or `smartctl` as root), uptime | SMART failing, bad sectors, NVMe critical warnings, failed self-tests or drive ≥ 65 °C, battery health < 80%, disk ≥ 90%, memory ≥ 95%, load > 2× CPUs, failed systemd units, reboot needed (newer kernel installed, `needs-restarting`), NVIDIA card present but driver not loaded, GPU ≥ 85 °C, CPU ≥ 90 °C, SMART health (as root), pending updates (`BEACON_SLOW=1`) |
+| macOS | CPU %, load, memory, swap, data volume, battery cycles and health, GPU model, SMART status per disk (`diskutil`) | SMART not verified, disk ≥ 90%, memory pressure, battery health < 80%, FileVault off, Gatekeeper off, pending updates (`BEACON_SLOW=1`) |
 | Solaris | CPU %, load, memory, disks | disk ≥ 90%, SMF services not running (10+), FMA faults (10+, root), disk errors from `iostat -En` |
 | IRIX | load, memory, disks | disk ≥ 90% (untested) |
 
@@ -106,7 +106,7 @@ Flags:
 | Path | What |
 |---|---|
 | `/` | All machines: offline first, then ones with warnings |
-| `/host/<name>` | One machine: warnings, disks, GPUs, 24-hour graphs, every reported value |
+| `/host/<name>` | One machine: warnings, disks, GPUs, SMART per drive, 24-hour graphs, every reported value |
 | `POST /api/checkin` | Agent check-in (`Authorization: Bearer <token>`) |
 | `GET /api/hosts`, `/api/hosts/<name>` | JSON for scripts |
 | `/healthz` | Health check |

@@ -26,6 +26,16 @@ type GPU struct {
 	TempC      int    `json:"temp_c"`
 }
 
+// Drive is one SMART report from a smart=id|model|status|temp_c|power_on_hours|detail line.
+type Drive struct {
+	ID           string `json:"id"`
+	Model        string `json:"model"`
+	Status       string `json:"status"` // ok, warn, FAILING
+	TempC        int    `json:"temp_c"` // -1 = unknown
+	PowerOnHours int    `json:"power_on_hours"`
+	Detail       string `json:"detail"`
+}
+
 // Checkin is one report from an agent.
 type Checkin struct {
 	Host     string            `json:"host"`
@@ -34,6 +44,7 @@ type Checkin struct {
 	Fields   map[string]string `json:"fields"`
 	Disks    []Disk            `json:"disks"`
 	GPUs     []GPU             `json:"gpus"`
+	Drives   []Drive           `json:"drives"`
 	Warnings []string          `json:"warnings"`
 }
 
@@ -42,7 +53,7 @@ var hostRe = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 // ParseCheckin reads the agent's key=value lines. Unknown keys are kept in Fields;
 // disk, gpu and warn may repeat. Malformed lines are skipped, never fatal.
 func ParseCheckin(body string) Checkin {
-	c := Checkin{Fields: map[string]string{}, Disks: []Disk{}, GPUs: []GPU{}, Warnings: []string{}}
+	c := Checkin{Fields: map[string]string{}, Disks: []Disk{}, GPUs: []GPU{}, Drives: []Drive{}, Warnings: []string{}}
 	sc := bufio.NewScanner(strings.NewReader(body))
 	sc.Buffer(make([]byte, 64*1024), 64*1024)
 	for sc.Scan() {
@@ -65,6 +76,19 @@ func ParseCheckin(body string) Checkin {
 				continue
 			}
 			c.GPUs = append(c.GPUs, GPU{Index: p[0], Name: p[1], Util: atoi(p[2]), MemUsedMB: atoi(p[3]), MemTotalMB: atoi(p[4]), TempC: atoi(p[5])})
+		case "smart":
+			p := strings.SplitN(v, "|", 6)
+			if len(p) < 5 {
+				continue
+			}
+			d := Drive{ID: p[0], Model: p[1], Status: p[2], TempC: atoi(p[3]), PowerOnHours: atoi(p[4])}
+			if len(p) == 6 {
+				d.Detail = p[5]
+			}
+			if d.Model == "" {
+				d.Model = d.ID
+			}
+			c.Drives = append(c.Drives, d)
 		case "warn":
 			if v != "" && len(c.Warnings) < 100 {
 				c.Warnings = append(c.Warnings, v)

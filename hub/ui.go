@@ -28,6 +28,7 @@ func NewUI(files fs.FS, stale time.Duration) (*UI, error) {
 		"spark":     spark,
 		"hasPrefix": strings.HasPrefix,
 		"float":     func(i int) float64 { return float64(i) },
+		"years":     func(h int) string { return fmt.Sprintf("%.1f", float64(h)/8766) },
 	}
 	t, err := template.New("").Funcs(funcs).ParseFS(files, "web/templates/*.html")
 	if err != nil {
