@@ -57,6 +57,23 @@ Settings come from environment variables or a config file: `/etc/beacon.conf`,
 `~/.beacon.conf`, or `C:\ProgramData\beacon\beacon.conf`. See `deploy/beacon.conf.example`.
 Keep the file mode 600, since it holds the token.
 
+### Installing by hand (no Ansible, no sshd): Steam Deck and similar
+
+`agent/install-user.sh` installs the agent for the current user only: no root, nothing
+outside your home folder (so SteamOS updates leave it alone), and no SSH server needed.
+On a Steam Deck, open this page in Desktop Mode's browser and copy the command into Konsole:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siliconjesus/beacon/main/agent/install-user.sh | bash -s -- --url http://HUB:8080 --token-from-ssh USER@HUB:.config/beacon-hub.env --interval 360 --slow
+```
+
+- `--token-from-ssh` logs in to the hub machine as an SSH *client* (it asks for that
+  machine's password) and copies the token; or pass `--token TOKEN` directly.
+- `--interval 360` checks in every 6 hours of awake time; the dashboard waits 18 hours before
+  showing the Deck offline. `--slow` adds update checks. `--name NAME` sets the dashboard name.
+- Run the same command again to update the agent.
+- Steam Deck tips: **Steam + X** opens the on-screen keyboard; **Ctrl+Shift+V** pastes in Konsole.
+
 ### Running on a schedule (every 5 minutes)
 
 | OS | File |
