@@ -13,7 +13,7 @@ disk=/|100000|91000|91
 disk=/home|200000|20000|10
 disk=broken
 gpu=0|NVIDIA GeForce RTX 5060|12|900|8151|61
-gpu=1|NVIDIA GeForce RTX 3060 Ti|88|7000|8192|79
+gpu=1|NVIDIA GeForce RTX 3060 Ti|88|7000|8192|79.62
 warn=disk: / is 91% full
 no equals sign here
 =empty key

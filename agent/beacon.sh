@@ -107,8 +107,8 @@ check_nvidia() {
     return 0
   fi
   echo "$_g" | while IFS=, read _i _n _u _mu _mt _t _dv; do
-    _n=`echo $_n`; _t=`echo $_t`
-    echo "gpu=`echo $_i`|$_n|`echo $_u`|`echo $_mu`|`echo $_mt`|$_t"
+    _n=`echo $_n`; _t=`echo $_t`; _t=${_t%%.*}; _u=`echo $_u`; _u=${_u%%.*}
+    echo "gpu=`echo $_i`|$_n|$_u|`echo $_mu`|`echo $_mt`|$_t"
     echo "gpu_driver=`echo $_dv`"
     if [ "$_t" -ge 85 ] 2>/dev/null; then echo "warn=gpu: GPU $_i ($_n) at ${_t}C"; fi
   done
@@ -148,7 +148,10 @@ linux() {
   _mp=`pct $(( _mt - _ma )) $_mt`
   [ "$_mp" -ge 95 ] && warn memory "${_mp}% of RAM in use"
 
-  OUT="$OUT`check_disks '/dev /dev/* /run /run/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/*'`
+  # Image-based systems (Bazzite, Silverblue, CoreOS): / is a read-only image that always shows 100%
+  _skip_extra=""
+  [ -e /run/ostree-booted ] && _skip_extra="/ /usr /sysroot /sysroot/*"
+  OUT="$OUT`check_disks "/dev /dev/* /run /run/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/* $_skip_extra"`
 "
   OUT="$OUT`check_nvidia`
 "
@@ -187,9 +190,14 @@ linux() {
   # temperatures (coretemp/k10temp) via sysfs
   for _z in /sys/class/hwmon/hwmon*/temp1_input; do
     [ -r "$_z" ] || continue
-    _c=$(( `cat $_z` / 1000 ))
     _n=`cat \`dirname $_z\`/name 2>/dev/null`
-    case "$_n" in coretemp|k10temp|zenpower) emit cpu_temp_c "$_c"; [ "$_c" -ge 90 ] && warn temp "CPU at ${_c}C" ;; esac
+    case "$_n" in coretemp|k10temp|zenpower) ;; *) continue ;; esac
+    _raw=`cat $_z 2>/dev/null`
+    case "$_raw" in ''|*[!0-9]*) continue ;; esac
+    _c=$(( _raw / 1000 ))
+    emit cpu_temp_c "$_c"
+    [ "$_c" -ge 90 ] && warn temp "CPU at ${_c}C"
+    break
   done
 
   if [ "$BEACON_SLOW" = "1" ]; then

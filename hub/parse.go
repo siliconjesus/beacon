@@ -88,9 +88,14 @@ func cleanHost(h string) string {
 	return strings.ToLower(h)
 }
 
+// atoi also accepts decimals ("45.62" from newer NVIDIA drivers) and truncates them.
 func atoi(s string) int {
-	n, _ := strconv.Atoi(strings.TrimSpace(s))
-	return n
+	s = strings.TrimSpace(s)
+	if n, err := strconv.Atoi(s); err == nil {
+		return n
+	}
+	f, _ := strconv.ParseFloat(s, 64)
+	return int(f)
 }
 
 func atoi64(s string) int64 {
