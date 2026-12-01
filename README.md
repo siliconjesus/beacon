@@ -122,3 +122,7 @@ Not yet tested:
 - Solaris, IRIX and Windows agents
 - the container build
 - the OpenShift and podman deployments
+
+## License
+
+MIT (see `LICENSE`). Bundles [htmx](https://htmx.org) 2.0.4 (`hub/web/static/htmx.min.js`), which is under the BSD Zero-Clause license.
