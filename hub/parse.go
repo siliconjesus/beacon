@@ -42,7 +42,7 @@ var hostRe = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 // ParseCheckin reads the agent's key=value lines. Unknown keys are kept in Fields;
 // disk, gpu and warn may repeat. Malformed lines are skipped, never fatal.
 func ParseCheckin(body string) Checkin {
-	c := Checkin{Fields: map[string]string{}}
+	c := Checkin{Fields: map[string]string{}, Disks: []Disk{}, GPUs: []GPU{}, Warnings: []string{}}
 	sc := bufio.NewScanner(strings.NewReader(body))
 	sc.Buffer(make([]byte, 64*1024), 64*1024)
 	for sc.Scan() {
