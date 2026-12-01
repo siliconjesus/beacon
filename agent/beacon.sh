@@ -260,8 +260,9 @@ darwin() {
   _b=`ioreg -r -c AppleSmartBattery 2>/dev/null`
   if [ -n "$_b" ]; then
     _cyc=`echo "$_b" | awk -F'= ' '/"CycleCount" =/ {print $2; exit}'`
-    _max=`echo "$_b" | awk -F'= ' '/"AppleRawMaxCapacity" =/ {print $2; exit}'`
-    _des=`echo "$_b" | awk -F'= ' '/"DesignCapacity" =/ {print $2; exit}'`
+    # Keys can be top-level ("Key" = 1) or nested in BatteryData ("Key"=1), depending on the macOS version
+    _max=`echo "$_b" | grep -oE '"(AppleRawMaxCapacity|NominalChargeCapacity)" ?= ?[0-9]+' | head -1 | grep -oE '[0-9]+$'`
+    _des=`echo "$_b" | grep -oE '"DesignCapacity" ?= ?[0-9]+' | head -1 | grep -oE '[0-9]+$'`
     _chg=`pmset -g batt | grep -o '[0-9]*%' | head -1 | tr -d %`
     emit battery_cycles "$_cyc"
     emit battery_pct "$_chg"
