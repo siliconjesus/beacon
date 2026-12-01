@@ -228,7 +228,7 @@ linux() {
   # Image-based systems (Bazzite, Silverblue, CoreOS): / is a read-only image that always shows 100%
   _skip_extra=""
   [ -e /run/ostree-booted ] && _skip_extra="/ /usr /sysroot /sysroot/* /etc /var"
-  OUT="$OUT`check_disks "/dev /dev/* /run /run/user/* /run/credentials/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/* $_skip_extra"`
+  OUT="$OUT`check_disks "/dev /dev/* /run /run/user/* /run/credentials/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/* /tmp/.mount_* $_skip_extra"`
 "
   OUT="$OUT`check_nvidia`
 "

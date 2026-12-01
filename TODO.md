@@ -33,3 +33,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - 2026-12-01: SMART per drive: udisks2 on Linux (no root), smartctl fallback as root, diskutil on macOS; hub shows a Drives table.
 - 2026-12-01: Per-host offline window from the agent's interval; Flatpak/package update warnings (slow checks); disk check includes removable disks, dedupes btrfs subvolumes, adjustable threshold, GB free in warnings.
 - 2026-12-01: agent/install-user.sh: one-command per-user install (no root, no sshd) for the Steam Deck and similar.
+- 2026-12-01: Skip AppImage self-mounts (/tmp/.mount_*), which always read 100%.
