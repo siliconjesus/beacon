@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestParseCheckin(t *testing.T) {
 	body := `agent_version=1
@@ -69,5 +72,22 @@ func TestMissingCPU(t *testing.T) {
 	c := ParseCheckin("host=x\n")
 	if c.CPUPct() != -1 || c.MemPct() != -1 {
 		t.Errorf("unknown metrics should be -1, got %v %v", c.CPUPct(), c.MemPct())
+	}
+}
+
+func TestStaleFor(t *testing.T) {
+	u := &UI{stale: 15 * time.Minute}
+	fast := HostRow{Latest: ParseCheckin("host=a\ninterval_min=5\n")}
+	slow := HostRow{Latest: ParseCheckin("host=b\ninterval_min=360\n")}
+	none := HostRow{Latest: ParseCheckin("host=c\n")}
+	if u.staleFor(fast) != 15*time.Minute || u.staleFor(none) != 15*time.Minute {
+		t.Errorf("short intervals should keep -stale: %v %v", u.staleFor(fast), u.staleFor(none))
+	}
+	if u.staleFor(slow) != 18*time.Hour {
+		t.Errorf("6h interval should allow 18h, got %v", u.staleFor(slow))
+	}
+	slow.LastSeen = time.Now().Add(-10 * time.Hour)
+	if u.status(slow) == "offline" {
+		t.Error("a 6-hourly host quiet for 10h should not be offline")
 	}
 }

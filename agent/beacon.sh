@@ -16,6 +16,8 @@
 #   BEACON_TOKEN=shared-secret
 #   BEACON_NAME=override-hostname          (optional)
 #   BEACON_SLOW=1                          (optional: also run slow checks like pending updates)
+#   BEACON_INTERVAL_MIN=5                  (optional: how often this runs; the hub waits 3 intervals before 'offline')
+#   BEACON_DISK_WARN_PCT=90                (optional: warn when a filesystem is at least this full)
 
 BEACON_VERSION=1
 
@@ -61,6 +63,7 @@ pct() {
 OS=`uname -s`
 NAME=${BEACON_NAME:-`uname -n | sed 's/\..*//'`}
 emit agent_version "$BEACON_VERSION"
+[ -n "$BEACON_INTERVAL_MIN" ] && emit interval_min "$BEACON_INTERVAL_MIN"
 emit host "$NAME"
 emit os "$OS"
 emit kernel "`uname -r`"
@@ -73,8 +76,13 @@ emit bash "$BASH_VERSION"
 # snapshot, disk images) are skipped too.
 check_disks() {
   _skip=$1
+  _seen=""
   _df="df -Pk"
   df -Pk / >/dev/null 2>&1 || _df="df -k"
+  # GNU df (Linux): leave out in-memory and virtual filesystems by type, so real disks
+  # mounted anywhere (microSD cards and USB drives under /run/media) are still checked
+  [ "$OS" = "Linux" ] && df -Pk -x tmpfs / >/dev/null 2>&1 && \
+    _df="df -Pk -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs -x ramfs -x fuse.portal -x fuse.gvfsd-fuse"
   _ro=""
   [ "$OS" = "Darwin" ] && _ro=`mount | awk '/read-only/ {sub(/ \(.*/, ""); sub(/^.* on /, ""); print}'`
   $_df 2>/dev/null | awk 'NR>1 {
@@ -82,8 +90,11 @@ check_disks() {
       if (k < 4 || $(k-3) == 0) next
       m=$(k+1); for (i=k+2; i<=NF; i++) m=m " " $i
       p=$k; sub("%","",p)
-      print m "|" $(k-3) "|" $(k-2) "|" p
-    }' | while read _d; do
+      dev = ($1 ~ /^\/dev\//) ? $1 : "-"
+      print dev "|" m "|" $(k-3) "|" $(k-2) "|" p
+    }' | while read _line; do
+    _dev=`echo "$_line" | cut -d'|' -f1`
+    _d=`echo "$_line" | cut -d'|' -f2-`
     _m=`echo "$_d" | cut -d'|' -f1`
     _hit=0
     set -f
@@ -93,9 +104,18 @@ check_disks() {
     set +f
     [ $_hit = 1 ] && continue
     if [ -n "$_ro" ] && echo "$_ro" | grep -x "$_m" >/dev/null; then continue; fi
+    # same device mounted twice (btrfs subvolumes, bind mounts): report it once
+    if [ "$_dev" != "-" ]; then
+      case " $_seen " in *" $_dev "*) continue ;; esac
+      _seen="$_seen $_dev"
+    fi
     echo "disk=$_d"
     _p=`echo "$_d" | cut -d'|' -f4`
-    if [ "$_p" -ge 90 ] 2>/dev/null; then echo "warn=disk: $_m is ${_p}% full"; fi
+    if [ "$_p" -ge "${BEACON_DISK_WARN_PCT:-90}" ] 2>/dev/null; then
+      _free=$(( `echo "$_d" | cut -d'|' -f2` - `echo "$_d" | cut -d'|' -f3` ))
+      if [ $_free -ge 1048576 ]; then _free="$(( _free / 1048576 )) GB"; else _free="$(( _free / 1024 )) MB"; fi
+      echo "warn=disk: $_m is ${_p}% full ($_free free)"
+    fi
   done
 }
 
@@ -207,8 +227,8 @@ linux() {
 
   # Image-based systems (Bazzite, Silverblue, CoreOS): / is a read-only image that always shows 100%
   _skip_extra=""
-  [ -e /run/ostree-booted ] && _skip_extra="/ /usr /sysroot /sysroot/*"
-  OUT="$OUT`check_disks "/dev /dev/* /run /run/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/* $_skip_extra"`
+  [ -e /run/ostree-booted ] && _skip_extra="/ /usr /sysroot /sysroot/* /etc /var"
+  OUT="$OUT`check_disks "/dev /dev/* /run /run/user/* /run/credentials/* /sys /sys/* /proc /boot/efi /var/lib/containers/* /snap/* $_skip_extra"`
 "
   OUT="$OUT`check_nvidia`
 "
@@ -276,12 +296,20 @@ linux() {
   done
 
   if [ "$BEACON_SLOW" = "1" ]; then
+    _u=""
     if have dnf; then
       _u=`dnf -q check-update 2>/dev/null | grep -c '^[a-zA-Z0-9]'`
-      emit updates_pending "$_u"
     elif have apt-get; then
       _u=`apt-get -s upgrade 2>/dev/null | grep -c '^Inst '`
+    fi
+    if [ -n "$_u" ]; then
       emit updates_pending "$_u"
+      [ "$_u" -gt 0 ] && warn updates "$_u package update(s) pending"
+    fi
+    if have flatpak; then
+      _fu=`flatpak remote-ls --updates --columns=application 2>/dev/null | grep -c .`
+      emit flatpak_updates_pending "$_fu"
+      [ "$_fu" -gt 0 ] && warn updates "$_fu Flatpak update(s) pending"
     fi
   fi
 }

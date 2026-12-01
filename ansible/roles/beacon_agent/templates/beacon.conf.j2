@@ -1,6 +1,8 @@
 # Managed by Ansible (beacon_agent role)
 BEACON_URL={{ beacon_agent_url }}
 BEACON_TOKEN={{ beacon_agent_token }}
+BEACON_INTERVAL_MIN={{ beacon_agent_interval_minutes }}
+BEACON_DISK_WARN_PCT={{ beacon_agent_disk_warn_pct }}
 {% if beacon_agent_name %}
 BEACON_NAME={{ beacon_agent_name }}
 {% endif %}

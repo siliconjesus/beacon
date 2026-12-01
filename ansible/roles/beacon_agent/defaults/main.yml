@@ -11,3 +11,5 @@ beacon_agent_slow: false
 #         (on Linux, enable linger so it runs without a login session).
 beacon_agent_scope: system
 beacon_agent_interval_minutes: 5
+# Warn when any filesystem is at least this full.
+beacon_agent_disk_warn_pct: 90

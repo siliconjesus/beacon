@@ -38,10 +38,21 @@ func NewUI(files fs.FS, stale time.Duration) (*UI, error) {
 	return u, nil
 }
 
-// status: offline (no check-in within stale), warn (has warnings), ok.
+// staleFor is how long a host may stay quiet before it shows as offline: the hub's
+// -stale, or three of the host's own check-in intervals if it reports a longer one.
+func (u *UI) staleFor(h HostRow) time.Duration {
+	if m := h.Latest.Num("interval_min"); m > 0 {
+		if d := time.Duration(3*m) * time.Minute; d > u.stale {
+			return d
+		}
+	}
+	return u.stale
+}
+
+// status: offline (no check-in within staleFor), warn (has warnings), ok.
 func (u *UI) status(h HostRow) string {
 	switch {
-	case time.Since(h.LastSeen) > u.stale:
+	case time.Since(h.LastSeen) > u.staleFor(h):
 		return "offline"
 	case len(h.Latest.Warnings) > 0:
 		return "warn"
