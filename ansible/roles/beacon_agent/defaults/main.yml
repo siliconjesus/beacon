@@ -1,0 +1,13 @@
+---
+# Where agents send check-ins, and the shared token (keep it in a vault or a 600-mode file).
+beacon_agent_url: ""
+beacon_agent_token: ""
+# Name shown on the dashboard; empty = the host's short hostname.
+beacon_agent_name: ""
+# Also run slow checks (pending updates). Adds network traffic to each run.
+beacon_agent_slow: false
+# system: installs as root, runs as root (SMART and other root-only checks work). Needs become.
+# user:   installs into the login user's home, runs as that user. No sudo needed
+#         (on Linux, enable linger so it runs without a login session).
+beacon_agent_scope: system
+beacon_agent_interval_minutes: 5

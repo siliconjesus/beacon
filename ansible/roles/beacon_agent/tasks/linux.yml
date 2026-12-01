@@ -1,0 +1,62 @@
+---
+- name: Set paths for this install scope - {{ beacon_agent_scope }}
+  ansible.builtin.set_fact:
+    beacon_agent_bin: "{{ '/usr/local/bin' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/.local/bin' }}"
+    beacon_agent_conf: "{{ '/etc/beacon.conf' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/.beacon.conf' }}"
+    beacon_agent_unit_dir: "{{ '/etc/systemd/system' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/.config/systemd/user' }}"
+
+- name: Folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ beacon_agent_bin }}"
+    - "{{ beacon_agent_unit_dir }}"
+
+- name: Agent script
+  ansible.builtin.copy:
+    src: beacon.sh
+    dest: "{{ beacon_agent_bin }}/beacon.sh"
+    mode: "0755"
+  notify: Run beacon now (Linux)
+
+- name: Agent config (holds the token)
+  ansible.builtin.template:
+    src: beacon.conf.j2
+    dest: "{{ beacon_agent_conf }}"
+    mode: "0600"
+  no_log: true
+  notify: Run beacon now (Linux)
+
+- name: Systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ beacon_agent_unit_dir }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - beacon.service
+    - beacon.timer
+  notify: Run beacon now (Linux)
+
+- name: Enable the timer
+  ansible.builtin.systemd_service:
+    name: beacon.timer
+    scope: "{{ beacon_agent_scope }}"
+    daemon_reload: true
+    enabled: true
+    state: started
+
+- name: Check linger (user installs only run while the user has a session without it)
+  ansible.builtin.command: loginctl show-user {{ ansible_user_id }} -p Linger
+  register: beacon_agent_linger
+  changed_when: false
+  failed_when: false
+  when: beacon_agent_scope == 'user'
+
+- name: Linger is off
+  ansible.builtin.debug:
+    msg: "Run once as root: loginctl enable-linger {{ ansible_user_id }} (otherwise beacon stops at logout)"
+  when:
+    - beacon_agent_scope == 'user'
+    - "'Linger=yes' not in beacon_agent_linger.stdout | default('')"

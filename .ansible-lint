@@ -1,0 +1,9 @@
+---
+profile: production
+exclude_paths:
+  - hub/
+  - deploy/
+mock_roles:
+  - beacon_agent
+mock_modules:
+  - community.windows.win_scheduled_task

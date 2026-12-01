@@ -66,6 +66,24 @@ Keep the file mode 600, since it holds the token.
 | Solaris, IRIX, other cron | `deploy/timers/crontab.txt` |
 | Windows | `deploy/timers/install-windows-task.ps1` (Task Scheduler, runs as SYSTEM) |
 
+### Installing with Ansible
+
+`ansible/roles/beacon_agent` installs the agent, its config (mode 600) and the timer on
+Linux (systemd), macOS (launchd) and Windows (Task Scheduler; untested). Solaris and IRIX
+stay manual (cron).
+
+| Variable | Default | |
+|---|---|---|
+| `beacon_agent_url` | (required) | Hub address |
+| `beacon_agent_token` | (required) | Keep it in a vault or read it from a 600-mode file |
+| `beacon_agent_scope` | `system` | `system`: root install, root-only checks work (needs become). `user`: home-directory install, no sudo (Linux needs `loginctl enable-linger`) |
+| `beacon_agent_name` | hostname | Name on the dashboard |
+| `beacon_agent_slow` | `false` | Also count pending updates |
+| `beacon_agent_interval_minutes` | `5` | |
+
+See `ansible/example-playbook.yml`. The role passes `ansible-lint` (production profile),
+and a second run changes nothing.
+
 ## Hub
 
 Written in Go, using only the standard library plus pure-Go SQLite, so it doesn't need cgo.

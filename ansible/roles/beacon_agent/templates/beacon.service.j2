@@ -1,0 +1,11 @@
+# Managed by Ansible (beacon_agent role)
+[Unit]
+Description=beacon check-in
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=BEACON_CONF={{ beacon_agent_conf }}
+ExecStart={{ beacon_agent_bin }}/beacon.sh
+Nice=10

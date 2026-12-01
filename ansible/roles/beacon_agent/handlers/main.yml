@@ -1,0 +1,13 @@
+---
+- name: Run beacon now (Linux)
+  ansible.builtin.systemd_service:
+    name: beacon.service
+    scope: "{{ beacon_agent_scope }}"
+    daemon_reload: true
+    state: started
+
+- name: Reload beacon (macOS)
+  ansible.builtin.shell: |
+    launchctl bootout {{ beacon_agent_domain }}/com.siliconjesus.beacon 2>/dev/null
+    launchctl bootstrap {{ beacon_agent_domain }} {{ beacon_agent_plist }}
+  changed_when: true

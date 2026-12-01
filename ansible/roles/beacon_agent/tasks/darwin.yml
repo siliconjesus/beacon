@@ -1,0 +1,49 @@
+---
+- name: Set paths for this install scope - {{ beacon_agent_scope }}
+  ansible.builtin.set_fact:
+    beacon_agent_bin: "{{ '/usr/local/bin' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/.local/bin' }}"
+    beacon_agent_conf: "{{ '/etc/beacon.conf' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/.beacon.conf' }}"
+    beacon_agent_plist: >-
+      {{ '/Library/LaunchDaemons' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/Library/LaunchAgents' }}/com.siliconjesus.beacon.plist
+    beacon_agent_log: "{{ '/var/log/beacon.err' if beacon_agent_scope == 'system' else ansible_env.HOME ~ '/Library/Logs/beacon.err' }}"
+    beacon_agent_domain: "{{ 'system' if beacon_agent_scope == 'system' else 'gui/' ~ ansible_user_uid }}"
+
+- name: Folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ beacon_agent_bin }}"
+    - "{{ beacon_agent_plist | dirname }}"
+
+- name: Agent script
+  ansible.builtin.copy:
+    src: beacon.sh
+    dest: "{{ beacon_agent_bin }}/beacon.sh"
+    mode: "0755"
+
+- name: Agent config (holds the token)
+  ansible.builtin.template:
+    src: beacon.conf.j2
+    dest: "{{ beacon_agent_conf }}"
+    mode: "0600"
+  no_log: true
+
+- name: Launchd job
+  ansible.builtin.template:
+    src: beacon.plist.j2
+    dest: "{{ beacon_agent_plist }}"
+    mode: "0644"
+  notify: Reload beacon (macOS)
+
+- name: Is the job loaded?
+  ansible.builtin.command: launchctl print {{ beacon_agent_domain }}/com.siliconjesus.beacon
+  register: beacon_agent_loaded
+  changed_when: false
+  failed_when: false
+
+- name: Load the job
+  ansible.builtin.command: launchctl bootstrap {{ beacon_agent_domain }} {{ beacon_agent_plist }}
+  when: beacon_agent_loaded.rc != 0
+  changed_when: true

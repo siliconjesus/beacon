@@ -1,0 +1,12 @@
+---
+# ansible-playbook -i <your inventory> ansible/example-playbook.yml -K
+# Keep the token out of the inventory: here it's read from the control node's own
+# ~/.beacon.conf (mode 600). A vaulted variable works just as well.
+- name: Install the beacon agent
+  hosts: all
+  become: "{{ beacon_agent_scope | default('system') == 'system' }}"
+  vars:
+    beacon_agent_url: http://hub.example:8080
+    beacon_agent_token: "{{ lookup('ansible.builtin.ini', 'BEACON_TOKEN', file=lookup('env', 'HOME') ~ '/.beacon.conf', type='properties') }}"
+  roles:
+    - beacon_agent

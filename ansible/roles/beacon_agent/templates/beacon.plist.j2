@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Managed by Ansible (beacon_agent role) -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.siliconjesus.beacon</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>{{ beacon_agent_bin }}/beacon.sh</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>BEACON_CONF</key><string>{{ beacon_agent_conf }}</string></dict>
+  <key>StartInterval</key><integer>{{ beacon_agent_interval_minutes * 60 }}</integer>
+  <key>RunAtLoad</key><true/>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardErrorPath</key><string>{{ beacon_agent_log }}</string>
+</dict>
+</plist>

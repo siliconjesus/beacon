@@ -1,0 +1,11 @@
+# Managed by Ansible (beacon_agent role)
+[Unit]
+Description=beacon check-in every {{ beacon_agent_interval_minutes }} minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec={{ beacon_agent_interval_minutes }}min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target

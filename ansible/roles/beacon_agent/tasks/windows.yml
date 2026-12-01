@@ -1,0 +1,36 @@
+---
+# Untested. Needs the ansible.windows collection and a WinRM or SSH connection to the host.
+- name: Folder
+  ansible.windows.win_file:
+    path: C:\ProgramData\beacon
+    state: directory
+
+- name: Agent script
+  ansible.windows.win_copy:
+    src: beacon.ps1
+    dest: C:\ProgramData\beacon\beacon.ps1
+
+- name: Agent config (holds the token)
+  ansible.windows.win_template:
+    src: beacon.conf.j2
+    dest: C:\ProgramData\beacon\beacon.conf
+  no_log: true
+
+- name: Restrict the folder to SYSTEM and Administrators
+  ansible.windows.win_shell: icacls C:\ProgramData\beacon /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F"
+  changed_when: false
+
+- name: Scheduled task, every N minutes - {{ beacon_agent_interval_minutes }}
+  community.windows.win_scheduled_task:
+    name: beacon
+    actions:
+      - path: powershell.exe
+        arguments: -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\ProgramData\beacon\beacon.ps1
+    triggers:
+      - type: registration
+        repetition:
+          interval: "PT{{ beacon_agent_interval_minutes }}M"
+    username: SYSTEM
+    run_level: highest
+    state: present
+    enabled: true

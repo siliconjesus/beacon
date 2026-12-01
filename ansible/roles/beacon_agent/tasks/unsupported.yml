@@ -1,0 +1,6 @@
+---
+- name: No automated install for this OS
+  ansible.builtin.fail:
+    msg: >-
+      beacon_agent automates Linux, macOS and Windows. For {{ ansible_system }} (Solaris, IRIX),
+      copy agent/beacon.sh and use deploy/timers/crontab.txt from the beacon repo.

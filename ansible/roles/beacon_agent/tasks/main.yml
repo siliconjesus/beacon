@@ -1,0 +1,18 @@
+---
+- name: Check settings
+  ansible.builtin.assert:
+    that:
+      - beacon_agent_url | length > 0
+      - beacon_agent_token | length > 0
+      - beacon_agent_scope in ['system', 'user']
+    fail_msg: "Set beacon_agent_url and beacon_agent_token; beacon_agent_scope must be system or user"
+    quiet: true
+
+- name: Install for this OS
+  ansible.builtin.include_tasks: "{{ beacon_agent_os_tasks }}"
+  vars:
+    beacon_agent_os_tasks: >-
+      {{ 'linux.yml' if ansible_system == 'Linux'
+         else 'darwin.yml' if ansible_system == 'Darwin'
+         else 'windows.yml' if ansible_os_family == 'Windows'
+         else 'unsupported.yml' }}

@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: beacon_agent
+  author: siliconjesus
+  description: Install the beacon check-in agent (Linux, macOS, Windows) and run it on a timer
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Fedora
+      versions: [all]
+    - name: EL
+      versions: [all]
+    - name: Debian
+      versions: [all]
+    - name: macOS
+      versions: [all]
+    - name: Windows
+      versions: [all]
+dependencies: []

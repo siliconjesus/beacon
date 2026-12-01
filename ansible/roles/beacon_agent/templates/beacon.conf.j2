@@ -1,0 +1,9 @@
+# Managed by Ansible (beacon_agent role)
+BEACON_URL={{ beacon_agent_url }}
+BEACON_TOKEN={{ beacon_agent_token }}
+{% if beacon_agent_name %}
+BEACON_NAME={{ beacon_agent_name }}
+{% endif %}
+{% if beacon_agent_slow %}
+BEACON_SLOW=1
+{% endif %}
