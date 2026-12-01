@@ -1,0 +1,3 @@
+# Solaris / IRIX / anything with cron and no systemd (root's crontab: crontab -e).
+# Old cron has no */5 syntax, so list the minutes. Config in /etc/beacon.conf.
+0,5,10,15,20,25,30,35,40,45,50,55 * * * * /usr/local/bin/bash /usr/local/bin/beacon.sh >/dev/null 2>&1

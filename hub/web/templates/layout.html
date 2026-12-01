@@ -1,0 +1,21 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="/" class="brand">beacon</a><span class="muted">system check-ins</span></header>
+<main>
+{{end}}
+
+{{define "foot"}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "bar"}}{{/* . = percent (float), -1 = unknown */}}{{if lt . 0.0}}<span class="muted">n/a</span>{{else}}<span class="bar {{level .}}"><span style="width:{{pct0 .}}%"></span></span><span class="num">{{pct0 .}}%</span>{{end}}{{end}}

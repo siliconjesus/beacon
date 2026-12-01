@@ -1,0 +1,124 @@
+# beacon
+
+A small check-in dashboard for every machine in the house, from current Macs and
+Fedora boxes to 1990s Sun workstations.
+
+Each machine runs a tiny agent every few minutes. It reports CPU, memory, GPU and
+disk use plus warnings specific to that OS and hardware. A hub stores the
+reports and shows them on a web page. A machine that stops checking in shows up as **offline**.
+
+```
+ beacon.sh  (Linux, macOS, Solaris, IRIX)  ─┐  key=value lines
+ beacon.ps1 (Windows)                       ─┼─ POST /api/checkin ──▶ beacon-hub (Go + SQLite) ──▶ web dashboard
+ old boxes without curl: bash /dev/tcp      ─┘                                                └▶ /api/hosts (JSON)
+```
+
+## Agents
+
+### `agent/beacon.sh`
+
+Plain bash, written for old shells too: bash 2.05 (Solaris 9) and 3.2 (macOS).
+It doesn't use `jq` or any other extra tool. It sends with `curl` when it's installed,
+and otherwise opens the connection with bash's own `/dev/tcp` (plain HTTP).
+
+```bash
+agent/beacon.sh -n
+```
+
+Prints what it would send, without sending.
+
+| OS | Stats | Warnings |
+|---|---|---|
+| Linux | CPU %, load, memory, swap, disks, NVIDIA GPUs (`nvidia-smi`), CPU temperature, uptime | disk ≥ 90%, memory ≥ 95%, load > 2× CPUs, failed systemd units, reboot needed (newer kernel installed, `needs-restarting`), NVIDIA card present but driver not loaded, GPU ≥ 85 °C, CPU ≥ 90 °C, SMART health (as root), pending updates (`BEACON_SLOW=1`) |
+| macOS | CPU %, load, memory, swap, data volume, battery cycles and health, GPU model | disk ≥ 90%, memory pressure, battery health < 80%, FileVault off, Gatekeeper off, pending updates (`BEACON_SLOW=1`) |
+| Solaris | CPU %, load, memory, disks | disk ≥ 90%, SMF services not running (10+), FMA faults (10+, root), disk errors from `iostat -En` |
+| IRIX | load, memory, disks | disk ≥ 90% (untested) |
+
+### `agent/beacon.ps1`
+
+Same wire format, for Windows PowerShell 5.1 (built into Windows 10/11) and PowerShell 7.
+It reports CPU, memory, page file, fixed disks, NVIDIA GPUs, and battery health on laptops.
+It warns about:
+- disks 90% or more full
+- physical disk health
+- GPU device errors
+- reboot pending
+- Defender off or out of date
+- automatic services that are stopped
+- critical System events in the last 24 hours (e.g. unexpected shutdowns)
+- BitLocker off (when run as admin)
+- pending updates (`BEACON_SLOW=1`)
+
+It hasn't been run on Windows yet.
+
+### Config
+
+Settings come from environment variables or a config file: `/etc/beacon.conf`,
+`~/.beacon.conf`, or `C:\ProgramData\beacon\beacon.conf`. See `deploy/beacon.conf.example`.
+Keep the file mode 600, since it holds the token.
+
+### Running on a schedule (every 5 minutes)
+
+| OS | File |
+|---|---|
+| Linux (systemd) | `deploy/timers/beacon.service` + `beacon.timer` |
+| macOS | `deploy/timers/com.siliconjesus.beacon.plist` (launchd) |
+| Solaris, IRIX, other cron | `deploy/timers/crontab.txt` |
+| Windows | `deploy/timers/install-windows-task.ps1` (Task Scheduler, runs as SYSTEM) |
+
+## Hub
+
+Written in Go, using only the standard library plus pure-Go SQLite, so it doesn't need cgo.
+The web page is server-rendered HTML that htmx refreshes every 30 seconds.
+htmx is bundled into the binary, so the page works without internet access.
+
+```bash
+cd hub && go build -o beacon-hub .
+```
+
+```bash
+BEACON_TOKEN=$(openssl rand -hex 16) ./beacon-hub -listen :8080 -db beacon.db
+```
+
+Flags:
+- `-stale 15m`: how long without a check-in before a machine shows as offline.
+- `-keep 336h`: how much history to keep (14 days).
+- `-forget <host>`: remove a machine and its history.
+
+| Path | What |
+|---|---|
+| `/` | All machines: offline first, then ones with warnings |
+| `/host/<name>` | One machine: warnings, disks, GPUs, 24-hour graphs, every reported value |
+| `POST /api/checkin` | Agent check-in (`Authorization: Bearer <token>`) |
+| `GET /api/hosts`, `/api/hosts/<name>` | JSON for scripts |
+| `/healthz` | Health check |
+
+The dashboard itself has no login. Keep it on the LAN, or put it behind an OpenShift
+route with OAuth proxy if it ever leaves the house.
+
+### Deploying
+
+- **Container:** `podman build -t beacon-hub -f Containerfile .` (UBI 9 micro base, runs as non-root).
+- **Podman on a Fedora/RHEL host:** `deploy/podman/beacon-hub.container` (Quadlet → systemd service).
+- **OpenShift:** `deploy/openshift/beacon.yaml` (PVC, Deployment with one replica, Service, Route).
+  SQLite allows only one writer, so keep `replicas: 1` and the `Recreate` strategy.
+
+Vintage machines can only send plain HTTP, and they live on an isolated network. Point
+them at a hub (or a relay) on the Linux host that the vintage network can reach.
+
+## Tests
+
+```bash
+cd hub && go test ./...
+```
+
+Tested on 2026-12-01:
+- hub on macOS
+- agent on macOS bash 3.2, both with curl and with `/dev/tcp`
+- agent on a Fedora container (the Linux branch)
+- wrong token rejected
+
+Not yet tested:
+- Solaris, IRIX and Windows agents
+- the container build
+- the OpenShift and podman deployments

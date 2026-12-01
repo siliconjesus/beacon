@@ -1,0 +1,21 @@
+# Podman Quadlet: run the hub as a systemd service on any Fedora/RHEL host.
+#   sudo cp beacon-hub.container /etc/containers/systemd/
+#   echo "BEACON_TOKEN=$(openssl rand -hex 16)" | sudo tee /etc/beacon-hub.env; sudo chmod 600 /etc/beacon-hub.env
+#   sudo systemctl daemon-reload && sudo systemctl start beacon-hub
+#   sudo firewall-cmd --add-port=8080/tcp --permanent && sudo firewall-cmd --reload
+[Unit]
+Description=beacon hub (system check-in dashboard)
+After=network-online.target
+
+[Container]
+Image=localhost/beacon-hub:latest
+PublishPort=8080:8080
+Volume=beacon-data:/data:Z
+EnvironmentFile=/etc/beacon-hub.env
+Exec=-listen :8080 -db /data/beacon.db -stale 15m
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target

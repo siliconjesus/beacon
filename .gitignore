@@ -1,0 +1,6 @@
+*.db
+*.db-shm
+*.db-wal
+/beacon-hub
+hub/beacon-hub
+deploy/openshift/secret.yaml

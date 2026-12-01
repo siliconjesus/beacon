@@ -1,0 +1,6 @@
+# /etc/beacon.conf (Linux, Solaris), ~/.beacon.conf (macOS per-user), C:\ProgramData\beacon\beacon.conf (Windows)
+# Keep it mode 600: it holds the token.
+BEACON_URL=http://hub.example:8080
+BEACON_TOKEN=change-me
+# BEACON_NAME=pretty-name
+# BEACON_SLOW=1

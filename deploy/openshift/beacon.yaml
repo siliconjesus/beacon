@@ -1,0 +1,70 @@
+# oc new-project beacon
+# oc create secret generic beacon --from-literal=token=$(openssl rand -hex 16)
+# oc apply -f deploy/openshift/beacon.yaml
+# Set the image below to wherever you push it (internal registry or quay.io).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: beacon-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beacon-hub
+  labels: {app: beacon-hub}
+spec:
+  replicas: 1                 # SQLite: exactly one writer
+  strategy: {type: Recreate}  # never two pods on the same database
+  selector:
+    matchLabels: {app: beacon-hub}
+  template:
+    metadata:
+      labels: {app: beacon-hub}
+    spec:
+      containers:
+        - name: hub
+          image: image-registry.openshift-image-registry.svc:5000/beacon/beacon-hub:latest
+          args: ["-listen", ":8080", "-db", "/data/beacon.db", "-stale", "15m"]
+          env:
+            - name: BEACON_TOKEN
+              valueFrom: {secretKeyRef: {name: beacon, key: token}}
+          ports: [{containerPort: 8080, name: http}]
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 30}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: beacon-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: beacon-hub
+spec:
+  selector: {app: beacon-hub}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+# HTTPS route for the dashboard and modern agents (curl).
+# Vintage agents speak plain HTTP only: point them at a host on the vintage VLAN that
+# forwards to this route, or expose a plain-HTTP path for that network.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: beacon-hub
+spec:
+  to: {kind: Service, name: beacon-hub}
+  port: {targetPort: http}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Allow}

@@ -1,0 +1,71 @@
+{{template "head" .H.Name}}
+<p><a href="/">← all systems</a></p>
+<div id="hostbody" hx-get="/partials/host/{{.H.Name}}" hx-trigger="every 30s" hx-swap="innerHTML">
+{{template "hostbody" .}}
+</div>
+{{template "foot"}}
+
+{{define "hostbody"}}
+{{$f := .H.Latest.Fields}}
+<h1><span class="dot {{.Status}}"></span> {{.H.Name}}</h1>
+<p class="muted">
+  {{or (index $f "os_pretty") (index $f "os")}} · kernel {{index $f "kernel"}} · {{index $f "arch"}}
+  · up {{dur (index $f "uptime_s")}} · last check-in {{ago .H.LastSeen}} from {{.H.Latest.Addr}}
+  · first seen {{ago .H.FirstSeen}}
+</p>
+
+{{if .H.Latest.Warnings}}
+<section class="panel warnpanel">
+  <h2>Warnings</h2>
+  <ul>{{range .H.Latest.Warnings}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{else}}
+<p class="pill ok">No warnings</p>
+{{end}}
+
+<div class="two">
+<section class="panel">
+  <h2>Now</h2>
+  <dl class="metrics wide">
+    <dt>CPU</dt><dd>{{template "bar" .CPU}} <span class="muted">{{index $f "cpus"}} CPUs · load {{index $f "load1"}} / {{index $f "load5"}} / {{index $f "load15"}}</span></dd>
+    <dt>Memory</dt><dd>{{template "bar" .Mem}} <span class="muted">of {{bytesKB .MemTotalKB}}</span></dd>
+  </dl>
+  <table>
+    <thead><tr><th>Filesystem</th><th>Used</th><th></th><th>Size</th></tr></thead>
+    <tbody>
+    {{range .H.Latest.Disks}}
+      <tr><td>{{.Mount}}</td><td>{{template "bar" (float .Pct)}}</td><td class="muted">{{bytesKB .UsedKB}}</td><td class="muted">{{bytesKB .SizeKB}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{if .H.Latest.GPUs}}
+  <table>
+    <thead><tr><th>GPU</th><th>Load</th><th>VRAM</th><th>Temp</th></tr></thead>
+    <tbody>
+    {{range .H.Latest.GPUs}}
+      <tr><td>{{.Index}}: {{.Name}}</td><td>{{.Util}}%</td><td>{{.MemUsedMB}} / {{.MemTotalMB}} MB</td><td>{{.TempC}}°C</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</section>
+
+<section class="panel">
+  <h2>Last 24 hours</h2>
+  <div class="sparkrow"><span>CPU</span>{{spark .Hist "cpu"}}</div>
+  <div class="sparkrow"><span>Memory</span>{{spark .Hist "mem"}}</div>
+  <div class="sparkrow"><span>Fullest disk</span>{{spark .Hist "disk"}}</div>
+  {{if .H.Latest.GPUs}}
+  <div class="sparkrow"><span>GPU load</span>{{spark .Hist "gpu"}}</div>
+  <div class="sparkrow"><span>GPU temp</span>{{spark .Hist "gputemp"}}</div>
+  {{end}}
+</section>
+</div>
+
+<section class="panel">
+  <h2>Everything the agent reported</h2>
+  <table class="facts">
+    {{range .Keys}}<tr><th>{{.}}</th><td>{{index $f .}}</td></tr>{{end}}
+  </table>
+</section>
+{{end}}

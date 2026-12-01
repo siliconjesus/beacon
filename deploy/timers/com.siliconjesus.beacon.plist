@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS (launchd), per user: config in ~/.beacon.conf (mode 600)
+       cp com.siliconjesus.beacon.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.siliconjesus.beacon.plist
+     For a system-wide agent use /Library/LaunchDaemons and /etc/beacon.conf. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.siliconjesus.beacon</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>/usr/local/bin/beacon.sh</string></array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardErrorPath</key><string>/tmp/beacon.err</string>
+</dict>
+</plist>
