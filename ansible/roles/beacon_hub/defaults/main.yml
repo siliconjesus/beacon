@@ -1,0 +1,14 @@
+---
+# Shared token agents send (required). Keep it in a vault or read it from a 600-mode file.
+beacon_hub_token: ""
+# Port the hub listens on, on the host.
+beacon_hub_port: 8080
+# Hosts are shown offline after this long without a check-in.
+beacon_hub_stale: 15m
+# Where the beacon repo is on the controller: the image is built from its Containerfile and hub/.
+beacon_hub_repo_dir: "{{ role_path }}/../../.."
+# Optional: a tarball from `podman volume export beacon-data`, restored only when the volume
+# doesn't exist yet (moving the hub to a new host, or rebuilding one, keeps the history).
+beacon_hub_restore_tar: ""
+# Open the port in firewalld (needs become).
+beacon_hub_open_firewall: true

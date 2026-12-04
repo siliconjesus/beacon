@@ -1,0 +1,18 @@
+# Managed by Ansible (beacon role beacon_hub).
+[Unit]
+Description=beacon hub (system check-in dashboard)
+After=network-online.target
+
+[Container]
+Image=localhost/beacon-hub:latest
+PublishPort={{ beacon_hub_port }}:8080
+Volume=beacon-data:/data:Z
+EnvironmentFile=%h/.config/beacon-hub.env
+Exec=-listen :8080 -db /data/beacon.db -stale {{ beacon_hub_stale }}
+AutoUpdate=local
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

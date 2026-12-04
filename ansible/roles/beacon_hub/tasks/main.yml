@@ -1,0 +1,111 @@
+---
+# Runs as the login user (rootless podman). Only linger, packages and the firewall use become.
+- name: Check settings
+  ansible.builtin.assert:
+    that:
+      - beacon_hub_token | length >= 16
+    fail_msg: "Set beacon_hub_token (at least 16 characters)."
+    quiet: true
+
+- name: Podman, and rsync for copying the source
+  ansible.builtin.dnf:
+    name: [podman, rsync]
+    state: present
+  become: true
+
+- name: Keep user services running without a login (linger)
+  ansible.builtin.command: loginctl enable-linger {{ ansible_facts['user_id'] }}
+  args:
+    creates: /var/lib/systemd/linger/{{ ansible_facts['user_id'] }}
+  become: true
+
+- name: Open the hub port
+  ansible.posix.firewalld:
+    port: "{{ beacon_hub_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: beacon_hub_open_firewall | bool
+
+- name: Folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ ansible_facts['user_dir'] }}/.local/src/beacon"
+    - "{{ ansible_facts['user_dir'] }}/.config/containers/systemd"
+
+- name: Copy the hub source
+  ansible.posix.synchronize:
+    src: "{{ beacon_hub_repo_dir }}/{{ item }}"
+    dest: "{{ ansible_facts['user_dir'] }}/.local/src/beacon/"
+    delete: true
+    rsync_opts: ["--exclude=*_test.go"]
+  loop: [Containerfile, hub]
+  register: beacon_hub_src
+
+- name: Check for the image
+  ansible.builtin.command: podman image exists localhost/beacon-hub:latest
+  register: beacon_hub_image
+  changed_when: false
+  failed_when: beacon_hub_image.rc not in [0, 1]
+
+- name: Build the image
+  ansible.builtin.command:
+    cmd: podman build -t localhost/beacon-hub:latest -f Containerfile .
+    chdir: "{{ ansible_facts['user_dir'] }}/.local/src/beacon"
+  when: beacon_hub_image.rc != 0 or beacon_hub_src is changed
+  changed_when: true
+  notify: Restart beacon hub
+
+- name: Token file
+  ansible.builtin.copy:
+    dest: "{{ ansible_facts['user_dir'] }}/.config/beacon-hub.env"
+    content: "BEACON_TOKEN={{ beacon_hub_token }}\n"
+    mode: "0600"
+  no_log: true
+  notify: Restart beacon hub
+
+- name: Quadlet unit
+  ansible.builtin.template:
+    src: beacon-hub.container.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.config/containers/systemd/beacon-hub.container"
+    mode: "0644"
+  notify: Restart beacon hub
+
+- name: Restore saved history
+  when: beacon_hub_restore_tar | length > 0
+  block:
+    - name: Check for the data volume
+      ansible.builtin.command: podman volume exists beacon-data
+      register: beacon_hub_volume
+      changed_when: false
+      failed_when: beacon_hub_volume.rc not in [0, 1]
+
+    - name: Copy the saved volume
+      ansible.builtin.copy:
+        src: "{{ beacon_hub_restore_tar }}"
+        dest: "{{ ansible_facts['user_dir'] }}/.local/src/beacon-data.tar"
+        mode: "0600"
+      when: beacon_hub_volume.rc != 0
+
+    - name: Create and fill the data volume
+      ansible.builtin.shell: |
+        set -e
+        podman volume create beacon-data
+        podman volume import beacon-data {{ ansible_facts['user_dir'] }}/.local/src/beacon-data.tar
+        rm -f {{ ansible_facts['user_dir'] }}/.local/src/beacon-data.tar
+      when: beacon_hub_volume.rc != 0
+      changed_when: true
+      notify: Restart beacon hub
+
+- name: Start the hub
+  ansible.builtin.systemd_service:
+    name: beacon-hub.service
+    scope: user
+    state: started
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"

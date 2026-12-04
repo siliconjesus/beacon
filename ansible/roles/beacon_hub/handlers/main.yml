@@ -1,0 +1,9 @@
+---
+- name: Restart beacon hub
+  ansible.builtin.systemd_service:
+    name: beacon-hub.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"

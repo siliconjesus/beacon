@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: beacon_hub
+  author: siliconjesus
+  description: Build and run the beacon hub as a rootless podman Quadlet (systemd user service)
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Fedora
+      versions: [all]
+    - name: EL
+      versions: ["9", "10"]
+dependencies: []
