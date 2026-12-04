@@ -80,6 +80,10 @@ func main() {
 	mux.HandleFunc("GET /host/{name}", s.hostPage)
 	mux.HandleFunc("GET /partials/host/{name}", s.partialHost)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		http.ServeFileFS(w, r, static, "favicon.svg")
+	})
 
 	srv := &http.Server{Addr: *listen, Handler: logRequests(mux), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("beacon-hub listening on %s (db %s, offline after %s)", *listen, *dbPath, *stale)
@@ -156,7 +160,7 @@ func logRequests(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		h.ServeHTTP(w, r)
-		if r.URL.Path != "/healthz" && !strings.HasPrefix(r.URL.Path, "/partials/") && !strings.HasPrefix(r.URL.Path, "/static/") {
+		if r.URL.Path != "/healthz" && !strings.HasPrefix(r.URL.Path, "/partials/") && !strings.HasPrefix(r.URL.Path, "/static/") && r.URL.Path != "/favicon.ico" {
 			log.Printf("%s %s %s %s", r.RemoteAddr, r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
 		}
 	})

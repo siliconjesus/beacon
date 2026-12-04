@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>beacon</title>
+  <rect width="64" height="64" rx="14" fill="#1b2029"/>
+  <g fill="none" stroke="#48bb78" stroke-linecap="round" stroke-width="5">
+    <path d="M19.3 19.3a18 18 0 0 0 0 25.4M44.7 19.3a18 18 0 0 1 0 25.4" opacity=".55"/>
+    <path d="M11.5 11.5a29 29 0 0 0 0 41M52.5 11.5a29 29 0 0 1 0 41" opacity=".3"/>
+  </g>
+  <circle cx="32" cy="32" r="8" fill="#48bb78"/>
+</svg>
