@@ -1,6 +1,6 @@
 # beacon task list
 
-Status keys: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done, `[-]` dropped.
+Status keys: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[?]` idea (not committed to), `[x]` done, `[-]` dropped.
 
 ## Done
 - [x] bash agent (Linux, macOS, Solaris, IRIX), PowerShell agent (Windows)
@@ -29,7 +29,7 @@ Status keys: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done, `[-]` dr
   - [ ] Generic source interface so other feeds (firewall logs, sshd failures from agents) can plug in later
   - [ ] Feed into the Alerts task above (notify on new external alerts)
   - [ ] No real IPs or network details in the repo: config and test fixtures only, scrubbed
-- [ ] **Rename beacon**: it's growing from a check-in dashboard into a monitoring hub (hosts plus network security). Pick a name, then rename the GitHub repo, Go module path, binaries (`beacon-hub`), agent files, container image, Quadlet/OpenShift manifests, Ansible role `beacon_agent`, the hub's DNS names (keep the old ones as aliases during the move), and the trackers that mention it
+- [ ] **Rename beacon** (may be replaced by forking the whole-house dashboard out of beacon; idea tracked privately): it's growing from a check-in dashboard into a monitoring hub (hosts plus network security). Pick a name, then rename the GitHub repo, Go module path, binaries (`beacon-hub`), agent files, container image, Quadlet/OpenShift manifests, Ansible role `beacon_agent`, the hub's DNS names (keep the old ones as aliases during the move), and the trackers that mention it
 
 ## Log
 - 2026-12-01: Created. Agents, hub, deploy files; tested on macOS and a Fedora container.
