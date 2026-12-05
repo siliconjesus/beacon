@@ -21,8 +21,10 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - [ ] Alerts: notify when a host goes offline or gets a new warning (ntfy, email, or Mastodon DM)
 - [ ] Optional `/metrics` endpoint for Prometheus/Grafana graphs
 - [ ] Hardware facts in the agent for inventory.md (serials, RAM slots) so discovery and beacon share data
+- [x] **UniFi statistics tab** (2026-12-05): optional collector polls the console's read-only API every 30 minutes; clients (with who's connected), devices, networks, Wi-Fi, zones, firewall policies, port forwards, static DNS
+- [ ] Deploy the UniFi tab on the running hub (read-only API key in the env file)
 - [ ] **Network security alerts:** a hub-side collector that polls the UniFi gateway's IPS/threat events and alarms (read-only API key) and stores them in SQLite
-  - [ ] Dashboard: an alerts panel (newest first, filter internal vs external source, by signature and target), and per-host alerts on the host page when the destination is a known host
+  - [ ] Dashboard: an alerts section on the UniFi statistics tab (newest first, filter internal vs external source, by signature and target), and per-host alerts on the host page when the destination is a known host
   - [ ] Dedupe repeat events into counts; mark alerts as reviewed; keep a retention window
   - [ ] Generic source interface so other feeds (firewall logs, sshd failures from agents) can plug in later
   - [ ] Feed into the Alerts task above (notify on new external alerts)
@@ -43,3 +45,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - 2026-12-01: Skip AppImage self-mounts (/tmp/.mount_*), which always read 100%.
 - 2026-12-01: Cockpit detection (admin_url); dashboard shows a link on the card and host page; hub only accepts http(s) admin links.
 - 2026-12-05: Added UniFi security alert monitoring and the rename task.
+- 2026-12-05: UniFi statistics tab (Reporting systems / UniFi statistics tabs in the header); hub times follow the host time zone in the Quadlet files.

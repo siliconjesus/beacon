@@ -1,4 +1,4 @@
-{{template "head" .H.Name}}
+{{template "head" (dict "Title" (printf "%s · beacon" .H.Name) "Tab" "systems")}}
 <p><a href="/">← all systems</a></p>
 <div id="hostbody" hx-get="/partials/host/{{.H.Name}}" hx-trigger="every 30s" hx-swap="innerHTML">
 {{template "hostbody" .}}

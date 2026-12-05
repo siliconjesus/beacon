@@ -29,6 +29,12 @@ func NewUI(files fs.FS, stale time.Duration) (*UI, error) {
 		"hasPrefix": strings.HasPrefix,
 		"float":     func(i int) float64 { return float64(i) },
 		"years":     func(h int) string { return fmt.Sprintf("%.1f", float64(h)/8766) },
+		"dict":      dict,
+		"agoT":      agoT,
+		"stamp":     func(t time.Time) string { return t.Format("2006-01-02 15:04") },
+		"uptime":    func(s int64) string { return durSecs(fmt.Sprint(s)) },
+		"unix":      func(t time.Time) int64 { return t.Unix() },
+		"comma":     comma,
 	}
 	t, err := template.New("").Funcs(funcs).ParseFS(files, "web/templates/*.html")
 	if err != nil {
@@ -232,4 +238,33 @@ func spark(points []Point, metric string) template.HTML {
 	return template.HTML(fmt.Sprintf(
 		`<svg class="spark" viewBox="0 0 %.0f %.0f" preserveAspectRatio="none" role="img" aria-label="%s, last 24 hours"><polyline points="%s"/></svg>`,
 		w, h, metric, b.String()))
+}
+
+// dict builds a map from key/value pairs, for passing several values to a template.
+func dict(kv ...any) map[string]any {
+	m := map[string]any{}
+	for i := 0; i+1 < len(kv); i += 2 {
+		m[fmt.Sprint(kv[i])] = kv[i+1]
+	}
+	return m
+}
+
+// agoT is ago for times that may be unset.
+func agoT(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return ago(t)
+}
+
+// comma formats 1234567 as 1,234,567.
+func comma(n int64) string {
+	str := fmt.Sprint(n)
+	if n < 0 {
+		return "-" + comma(-n)
+	}
+	for i := len(str) - 3; i > 0; i -= 3 {
+		str = str[:i] + "," + str[i:]
+	}
+	return str
 }

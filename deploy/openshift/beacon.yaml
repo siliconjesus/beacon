@@ -33,6 +33,13 @@ spec:
           env:
             - name: BEACON_TOKEN
               valueFrom: {secretKeyRef: {name: beacon, key: token}}
+            - name: TZ
+              value: UTC   # set to your Area/City so times on the dashboard are local
+            # Optional UniFi statistics tab (add unifi-url and unifi-api-key to the beacon secret):
+            # - name: UNIFI_URL
+            #   valueFrom: {secretKeyRef: {name: beacon, key: unifi-url}}
+            # - name: UNIFI_API_KEY
+            #   valueFrom: {secretKeyRef: {name: beacon, key: unifi-api-key}}
           ports: [{containerPort: 8080, name: http}]
           volumeMounts: [{name: data, mountPath: /data}]
           readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}

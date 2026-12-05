@@ -16,6 +16,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	_ "time/tzdata" // so TZ=Area/City works in minimal images
 )
 
 //go:embed web/templates/*.html web/static/*
@@ -26,6 +27,7 @@ type server struct {
 	token string
 	stale time.Duration
 	ui    *UI
+	unifi *UniFi // nil when UNIFI_URL / UNIFI_API_KEY are unset
 }
 
 func main() {
@@ -34,6 +36,7 @@ func main() {
 	stale := flag.Duration("stale", 15*time.Minute, "mark a host offline after this long without a check-in")
 	keep := flag.Duration("keep", 14*24*time.Hour, "how long to keep history")
 	forget := flag.String("forget", "", "delete a host and its history, then exit")
+	unifiEvery := flag.Duration("unifi-interval", 30*time.Minute, "how often to poll the UniFi console (when UNIFI_URL is set)")
 	flag.Parse()
 
 	store, err := OpenStore(*dbPath)
@@ -56,7 +59,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &server{store: store, token: token, stale: *stale, ui: ui}
+	s := &server{store: store, token: token, stale: *stale, ui: ui, unifi: NewUniFiFromEnv(*unifiEvery)}
+	if s.unifi != nil {
+		go s.unifi.Run()
+	}
 
 	go func() {
 		for {
@@ -79,6 +85,8 @@ func main() {
 	mux.HandleFunc("GET /partials/hosts", s.partialHosts)
 	mux.HandleFunc("GET /host/{name}", s.hostPage)
 	mux.HandleFunc("GET /partials/host/{name}", s.partialHost)
+	mux.HandleFunc("GET /network", s.networkPage)
+	mux.HandleFunc("POST /network/refresh", s.networkRefresh)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")

@@ -3,6 +3,7 @@
 #   podman build -t localhost/beacon-hub:latest -f Containerfile .
 #   mkdir -p ~/.config/containers/systemd && cp beacon-hub.rootless.container ~/.config/containers/systemd/beacon-hub.container
 #   (umask 077; echo "BEACON_TOKEN=$(openssl rand -hex 24)" > ~/.config/beacon-hub.env)
+#   Optional UniFi statistics tab: add UNIFI_URL=https://<console-ip> and UNIFI_API_KEY=<read-only key> to that file
 #   systemctl --user daemon-reload && systemctl --user start beacon-hub
 # One-time, as root:
 #   sudo loginctl enable-linger $USER          # keep it running after logout and start it at boot
@@ -15,6 +16,7 @@ After=network-online.target
 Image=localhost/beacon-hub:latest
 PublishPort=8080:8080
 Volume=beacon-data:/data:Z
+Timezone=local
 EnvironmentFile=%h/.config/beacon-hub.env
 Exec=-listen :8080 -db /data/beacon.db -stale 15m
 AutoUpdate=local

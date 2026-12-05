@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.}}</title>
+<title>{{.Title}}</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/htmx.min.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="/" class="brand">beacon</a><span class="muted">system check-ins</span></header>
+<header class="top"><a href="/" class="brand">beacon</a>
+<nav class="tabs"><a href="/"{{if eq .Tab "systems"}} class="active"{{end}}>Reporting systems</a><a href="/network"{{if eq .Tab "unifi"}} class="active"{{end}}>UniFi statistics</a></nav></header>
 <main>
 {{end}}
 

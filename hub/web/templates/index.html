@@ -1,4 +1,4 @@
-{{template "head" "beacon"}}
+{{template "head" (dict "Title" "beacon" "Tab" "systems")}}
 <div id="grid" hx-get="/partials/hosts" hx-trigger="every 30s" hx-swap="innerHTML">
 {{template "grid" .}}
 </div>

@@ -1,0 +1,145 @@
+{{template "head" .}}
+{{if not .Configured}}
+<div class="empty">
+  <h2>UniFi statistics are off</h2>
+  <p>Give the hub a read-only API key for your UniFi console (UniFi Network → Settings → Control Plane → Integrations), then restart it:</p>
+  <pre>UNIFI_URL=https://&lt;console-ip&gt;
+UNIFI_API_KEY=&lt;key&gt;
+# optional: UNIFI_SITE=default  UNIFI_VERIFY_TLS=1</pre>
+  <p class="muted">Put these in the hub's environment file (next to BEACON_TOKEN). The hub only sends GET requests and never stores Wi-Fi passphrases.</p>
+</div>
+{{else}}
+<p class="summary">
+  {{with .Snap}}<span class="muted">Polled {{stamp .Taken}} ({{ago .Taken}})</span>{{else}}<span class="muted">No data yet</span>{{end}}
+  <span class="muted">· every {{.Interval}}</span>
+  <form method="post" action="/network/refresh" class="inline"><button type="submit">Refresh now</button></form>
+  {{with .Err}}<span class="pill bad" title="{{.}}">last poll failed: {{.}}</span>{{end}}
+</p>
+{{with .Snap}}
+<nav class="jump"><a href="#clients">Clients</a><a href="#devices">Devices</a><a href="#networks">Networks</a><a href="#wlans">Wi-Fi</a><a href="#zones">Zones</a><a href="#policies">Firewall</a><a href="#forwards">Forwards</a><a href="#dns">DNS</a></nav>
+
+<div class="tiles">
+  <div class="tile"><div class="v">{{len .Clients}}</div><div class="l">known clients</div></div>
+  <div class="tile"><div class="v">{{.Connected}}</div><div class="l">connected at last poll</div></div>
+  <div class="tile"><div class="v">{{.DevicesUp}}/{{len .Devices}}</div><div class="l">UniFi devices up</div></div>
+  <div class="tile"><div class="v">{{len .Networks}}</div><div class="l">networks</div></div>
+  <div class="tile"><div class="v">{{.Custom}}</div><div class="l">custom firewall policies</div></div>
+  <div class="tile"><div class="v">{{.ForwardOn}}</div><div class="l">port forwards on</div></div>
+</div>
+
+<section class="netsec" id="clients">
+  <h2>Clients <span class="muted">{{len .Clients}} known · {{.Connected}} connected · {{.Recent}} seen in the last hour</span></h2>
+  <input class="filter" placeholder="Filter clients…" data-t="clients-t">
+  <p class="muted small">Green = connected when the hub last polled. IP is the current one for connected clients, else the fixed IP if set, else the last one seen.</p>
+  <div class="tablewrap"><table class="net" id="clients-t"><thead><tr>
+    <th></th><th>Name</th><th>Hostname</th><th>IP</th><th>Network</th><th>Link</th><th>Uplink</th><th>Vendor</th><th>MAC</th><th>Flags</th><th>First seen</th><th>Last seen</th>
+  </tr></thead><tbody>
+  {{range .Clients}}<tr>
+    <td data-k="{{if .Connected}}1{{else}}0{{end}}"><span class="dot {{if not .Connected}}offline{{end}}"></span></td>
+    <td><strong>{{.Name}}</strong></td><td>{{.Hostname}}</td>
+    <td data-k="{{.IPKey}}">{{.IP}}</td><td>{{.Network}}</td>
+    <td>{{.Link}}{{if .Signal}} <span class="muted">{{.Signal}} dBm</span>{{end}}</td>
+    <td>{{.Uplink}}</td><td>{{.Vendor}}</td><td class="mono">{{.MAC}}</td>
+    <td>{{if .Fixed}}<span class="tag">fixed</span>{{end}}{{if .Blocked}}<span class="tag bad">blocked</span>{{end}}{{if .Guest}}<span class="tag">guest</span>{{end}}</td>
+    <td data-k="{{unix .FirstSeen}}">{{if not .FirstSeen.IsZero}}{{stamp .FirstSeen}}{{end}}</td>
+    <td data-k="{{unix .LastSeen}}">{{if not .LastSeen.IsZero}}{{stamp .LastSeen}} <span class="muted">{{agoT .LastSeen}}</span>{{end}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="devices">
+  <h2>UniFi devices <span class="muted">{{len .Devices}} · {{.DevicesUp}} up</span></h2>
+  <input class="filter" placeholder="Filter devices…" data-t="devices-t">
+  <div class="tablewrap"><table class="net" id="devices-t"><thead><tr>
+    <th></th><th>Name</th><th>Model</th><th>Type</th><th>IP</th><th>Firmware</th><th>Upgrade</th><th>Uptime</th><th>MAC</th>
+  </tr></thead><tbody>
+  {{range .Devices}}<tr{{if not .Up}} class="dim"{{end}}>
+    <td data-k="{{if .Up}}1{{else}}0{{end}}">{{if .Up}}<span class="dot"></span>{{else}}<span class="tag bad">offline</span>{{end}}</td>
+    <td><strong>{{.Name}}</strong></td><td>{{.Model}}</td><td>{{.Type}}</td><td>{{.IP}}</td><td>{{.Version}}</td>
+    <td>{{with .Upgrade}}<span class="tag warn">{{.}}</span>{{end}}</td>
+    <td data-k="{{.Uptime}}">{{if .Up}}{{uptime .Uptime}}{{else if not .DownSince.IsZero}}down since {{stamp .DownSince}}{{end}}</td>
+    <td class="mono">{{.MAC}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="networks">
+  <h2>Networks <span class="muted">{{len .Networks}}</span></h2>
+  <input class="filter" placeholder="Filter networks…" data-t="networks-t">
+  <div class="tablewrap"><table class="net" id="networks-t"><thead><tr>
+    <th></th><th>Name</th><th>Purpose</th><th>VLAN</th><th>Subnet</th><th>DHCP range</th><th>Domain</th><th>DHCP DNS</th><th>Zone</th>
+  </tr></thead><tbody>
+  {{range .Networks}}<tr{{if not .Enabled}} class="dim"{{end}}>
+    <td>{{if .Enabled}}<span class="dot"></span>{{else}}<span class="tag">off</span>{{end}}</td>
+    <td><strong>{{.Name}}</strong></td><td>{{.Purpose}}</td><td data-k="{{.VLAN}}">{{if .VLAN}}{{.VLAN}}{{end}}</td>
+    <td>{{.Subnet}}</td><td>{{.DHCP}}</td><td>{{.Domain}}</td><td>{{.DNS}}</td><td>{{.Zone}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="wlans">
+  <h2>Wi-Fi networks <span class="muted">{{len .WLANs}}</span></h2>
+  <input class="filter" placeholder="Filter Wi-Fi…" data-t="wlans-t">
+  <div class="tablewrap"><table class="net" id="wlans-t"><thead><tr>
+    <th></th><th>SSID</th><th>Security</th><th>Mode</th><th>Network</th><th>Guest</th><th>Hidden</th><th>Client isolation</th>
+  </tr></thead><tbody>
+  {{range .WLANs}}<tr{{if not .Enabled}} class="dim"{{end}}>
+    <td>{{if .Enabled}}<span class="dot"></span>{{else}}<span class="tag">off</span>{{end}}</td>
+    <td><strong>{{.Name}}</strong></td><td>{{.Security}}</td><td>{{.Mode}}</td><td>{{.Network}}</td>
+    <td>{{if .Guest}}yes{{end}}</td><td>{{if .Hidden}}yes{{end}}</td><td>{{if .Isolate}}yes{{end}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="zones">
+  <h2>Firewall zones <span class="muted">{{len .Zones}}</span></h2>
+  <input class="filter" placeholder="Filter zones…" data-t="zones-t">
+  <div class="tablewrap"><table class="net" id="zones-t"><thead><tr><th>Zone</th><th>Built in</th><th>Networks</th></tr></thead><tbody>
+  {{range .Zones}}<tr><td><strong>{{.Name}}</strong></td><td>{{if .BuiltIn}}yes{{end}}</td><td>{{.Networks}}</td></tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="policies">
+  <h2>Firewall policies <span class="muted">{{len .Policies}} · {{.Custom}} custom</span></h2>
+  <input class="filter" placeholder="Filter firewall policies…" data-t="policies-t">
+  <div class="tablewrap"><table class="net" id="policies-t"><thead><tr>
+    <th></th><th>Name</th><th>Action</th><th>Source</th><th>Destination</th><th>Proto</th><th>Kind</th><th>Hits</th><th>Last hit</th>
+  </tr></thead><tbody>
+  {{range .Policies}}<tr{{if not .Enabled}} class="dim"{{end}}>
+    <td>{{if .Enabled}}<span class="dot"></span>{{else}}<span class="tag">off</span>{{end}}</td>
+    <td>{{.Name}}</td>
+    <td><span class="tag {{if or (eq .Action "BLOCK") (eq .Action "REJECT")}}bad{{else}}ok{{end}}">{{.Action}}</span></td>
+    <td>{{.Source}}</td><td>{{.Dest}}</td><td>{{.Proto}}</td><td>{{if .BuiltIn}}built in{{else}}custom{{end}}</td>
+    <td data-k="{{.Hits}}" class="num">{{comma .Hits}}</td>
+    <td data-k="{{unix .LastHit}}">{{if not .LastHit.IsZero}}{{stamp .LastHit}}{{end}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="forwards">
+  <h2>Port forwards <span class="muted">{{len .Forwards}} · {{.ForwardOn}} on</span></h2>
+  <input class="filter" placeholder="Filter port forwards…" data-t="forwards-t">
+  <div class="tablewrap"><table class="net" id="forwards-t"><thead><tr>
+    <th></th><th>Name</th><th>WAN port</th><th>To</th><th>Port</th><th>Proto</th><th>WAN</th><th>Source limited</th>
+  </tr></thead><tbody>
+  {{range .Forwards}}<tr{{if not .Enabled}} class="dim"{{end}}>
+    <td>{{if .Enabled}}<span class="dot"></span>{{else}}<span class="tag">off</span>{{end}}</td>
+    <td><strong>{{.Name}}</strong></td><td>{{.WANPort}}</td><td>{{.To}}</td><td>{{.Port}}</td><td>{{.Proto}}</td><td>{{.WAN}}</td><td>{{if .Limited}}yes{{end}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+
+<section class="netsec" id="dns">
+  <h2>Static DNS <span class="muted">{{len .DNS}}</span></h2>
+  <input class="filter" placeholder="Filter DNS…" data-t="dns-t">
+  <div class="tablewrap"><table class="net" id="dns-t"><thead><tr><th></th><th>Name</th><th>Type</th><th>Value</th></tr></thead><tbody>
+  {{range .DNS}}<tr{{if not .Enabled}} class="dim"{{end}}>
+    <td>{{if .Enabled}}<span class="dot"></span>{{else}}<span class="tag">off</span>{{end}}</td>
+    <td><strong>{{.Name}}</strong></td><td>{{.Type}}</td><td>{{.Value}}</td>
+  </tr>{{end}}
+  </tbody></table></div>
+</section>
+<script src="/static/tables.js" defer></script>
+{{end}}
+{{end}}
+{{template "foot"}}

@@ -120,14 +120,37 @@ Flags:
 - `-stale 15m`: how long without a check-in before a machine shows as offline.
 - `-keep 336h`: how much history to keep (14 days).
 - `-forget <host>`: remove a machine and its history.
+- `-unifi-interval 30m`: how often to poll the UniFi console, when UniFi statistics are on.
 
 | Path | What |
 |---|---|
 | `/` | All machines: offline first, then ones with warnings. Machines running Cockpit get a **Cockpit ↗** button |
+| `/network` | **UniFi statistics** tab (optional, see below): clients, UniFi devices, networks, Wi-Fi, firewall zones and policies, port forwards, static DNS; every table filters and sorts |
 | `/host/<name>` | One machine: warnings, disks, GPUs, SMART per drive, 24-hour graphs, every reported value |
 | `POST /api/checkin` | Agent check-in (`Authorization: Bearer <token>`) |
 | `GET /api/hosts`, `/api/hosts/<name>` | JSON for scripts |
 | `/healthz` | Health check |
+
+### UniFi statistics (optional)
+
+The hub can also show what a UniFi console (UDM, UDM Pro, Cloud Key) knows about the network,
+on a second tab next to **Reporting systems**. Set two environment variables, in the same
+file as `BEACON_TOKEN`:
+
+```bash
+UNIFI_URL=https://192.0.2.1          # the console
+UNIFI_API_KEY=...                    # UniFi Network → Settings → Control Plane → Integrations
+# UNIFI_SITE=default                 # if you renamed the site
+# UNIFI_VERIFY_TLS=1                 # if the console has a trusted certificate
+```
+
+- The hub polls every 30 minutes (`-unifi-interval`); **Refresh now** on the tab polls at once (at most once a minute).
+  The snapshot is kept in memory only, and a restart polls straight away.
+- Only GET requests are sent. Only the fields shown on the page are kept: Wi-Fi passphrases,
+  RADIUS secrets and other credentials in the API responses are dropped.
+- "Connected" means connected when the hub last polled, not live.
+- The tab lists every client's name, IP and MAC. The dashboard has no login, so keep it on the LAN.
+- Times are shown in the hub's time zone. The Quadlet files pass the host's zone in (`Timezone=local`); elsewhere set `TZ`.
 
 The dashboard itself has no login. Keep it on the LAN, or put it behind an OpenShift
 route with OAuth proxy if it ever leaves the house.
