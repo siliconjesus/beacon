@@ -1,6 +1,6 @@
 # beacon task list
 
-Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
+Status keys: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done, `[-]` dropped.
 
 ## Done
 - [x] bash agent (Linux, macOS, Solaris, IRIX), PowerShell agent (Windows)
@@ -22,7 +22,7 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - [ ] Optional `/metrics` endpoint for Prometheus/Grafana graphs
 - [ ] Hardware facts in the agent for inventory.md (serials, RAM slots) so discovery and beacon share data
 - [x] **UniFi statistics tab** (2026-12-05): optional collector polls the console's read-only API every 30 minutes; clients (with who's connected), devices, networks, Wi-Fi, zones, firewall policies, port forwards, static DNS
-- [~] Deploy the UniFi tab on the running hub: code deployed 2026-12-05; waiting on a dedicated UniFi API key in the env file
+- [!] Deploy the UniFi tab on the running hub: code deployed 2026-12-05; blocked on a dedicated UniFi API key (password manager lockout, see projects/TODO.md → Pinned)
 - [ ] **Network security alerts:** a hub-side collector that polls the UniFi gateway's IPS/threat events and alarms (read-only API key) and stores them in SQLite
   - [ ] Dashboard: an alerts section on the UniFi statistics tab (newest first, filter internal vs external source, by signature and target), and per-host alerts on the host page when the destination is a known host
   - [ ] Dedupe repeat events into counts; mark alerts as reviewed; keep a retention window
