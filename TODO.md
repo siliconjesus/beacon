@@ -21,6 +21,13 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - [ ] Alerts: notify when a host goes offline or gets a new warning (ntfy, email, or Mastodon DM)
 - [ ] Optional `/metrics` endpoint for Prometheus/Grafana graphs
 - [ ] Hardware facts in the agent for inventory.md (serials, RAM slots) so discovery and beacon share data
+- [ ] **Network security alerts:** a hub-side collector that polls the UniFi gateway's IPS/threat events and alarms (read-only API key) and stores them in SQLite
+  - [ ] Dashboard: an alerts panel (newest first, filter internal vs external source, by signature and target), and per-host alerts on the host page when the destination is a known host
+  - [ ] Dedupe repeat events into counts; mark alerts as reviewed; keep a retention window
+  - [ ] Generic source interface so other feeds (firewall logs, sshd failures from agents) can plug in later
+  - [ ] Feed into the Alerts task above (notify on new external alerts)
+  - [ ] No real IPs or network details in the repo: config and test fixtures only, scrubbed
+- [ ] **Rename beacon**: it's growing from a check-in dashboard into a monitoring hub (hosts plus network security). Pick a name, then rename the GitHub repo, Go module path, binaries (`beacon-hub`), agent files, container image, Quadlet/OpenShift manifests, Ansible role `beacon_agent`, the hub's DNS names (keep the old ones as aliases during the move), and the trackers that mention it
 
 ## Log
 - 2026-12-01: Created. Agents, hub, deploy files; tested on macOS and a Fedora container.
@@ -35,3 +42,4 @@ Status keys: `[ ]` to do, `[~]` in progress, `[x]` done, `[-]` dropped.
 - 2026-12-01: agent/install-user.sh: one-command per-user install (no root, no sshd) for the Steam Deck and similar.
 - 2026-12-01: Skip AppImage self-mounts (/tmp/.mount_*), which always read 100%.
 - 2026-12-01: Cockpit detection (admin_url); dashboard shows a link on the card and host page; hub only accepts http(s) admin links.
+- 2026-12-05: Added UniFi security alert monitoring and the rename task.
