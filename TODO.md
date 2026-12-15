@@ -20,6 +20,7 @@ Status keys: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[?]` idea (not comm
 - [ ] Dashboard login (OpenShift OAuth proxy, or basic auth) if it ever leaves the LAN
 - [ ] Alerts: notify when a host goes offline or gets a new warning (ntfy, email, or Mastodon DM)
 - [ ] Optional `/metrics` endpoint for Prometheus/Grafana graphs
+- [ ] **Web interfaces as links** (2026-12-14): show every web UI a host runs as a link on its card and host page, not just Cockpit. Agent reports a list (`web_urls`, name + URL), from detection of known services (Cockpit, Proxmox, IdM, Keycloak, AAP, Grafana, the hub itself, an artifact server) plus extra entries from the agent's config file for anything it can't detect; hub keeps accepting http(s) links only
 - [ ] Hardware facts in the agent for inventory.md (serials, RAM slots) so discovery and beacon share data
 - [x] **UniFi statistics tab** (2026-12-05): optional collector polls the console's read-only API every 30 minutes; clients (with who's connected), devices, networks, Wi-Fi, zones, firewall policies, port forwards, static DNS
 - [!] Deploy the UniFi tab on the running hub: code deployed 2026-12-05; blocked on a dedicated UniFi API key (password manager lockout, see projects/TODO.md → Pinned)
