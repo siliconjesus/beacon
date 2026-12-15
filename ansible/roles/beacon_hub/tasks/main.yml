@@ -19,6 +19,30 @@
     creates: /var/lib/systemd/linger/{{ ansible_facts['user_id'] }}
   become: true
 
+# Cloud images (Fedora Cloud, RHEL KVM guest) ship without firewalld.
+- name: Firewall, running
+  when: beacon_hub_open_firewall | bool
+  become: true
+  block:
+    - name: Install firewalld
+      ansible.builtin.dnf:
+        name: [firewalld, python3-firewall]
+        state: present
+
+    - name: Start firewalld
+      ansible.builtin.systemd_service:
+        name: firewalld
+        enabled: true
+        state: started
+
+    - name: Wait until firewalld answers
+      ansible.builtin.command: firewall-cmd --state
+      register: beacon_hub_fw
+      until: beacon_hub_fw.rc == 0
+      retries: 15
+      delay: 2
+      changed_when: false
+
 - name: Open the hub port
   ansible.posix.firewalld:
     port: "{{ beacon_hub_port }}/tcp"
